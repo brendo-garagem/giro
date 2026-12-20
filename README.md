@@ -63,4 +63,5 @@ Limite conhecido: se dois aparelhos venderem o mesmo produto ao mesmo tempo sem 
 - [x] Instalador Android (.apk, só arm64, assinado com chave de teste)
 - [ ] Chave de assinatura definitiva do Android (necessária antes de distribuir e para atualizar sem reinstalar)
 - [ ] Instalador Windows (.exe)
-- [ ] Repositório no GitHub pessoal + atualização automática pelas releases
+- [x] Repositório: github.com/brendo-garagem/giro (privado)
+- [ ] Atualização automática pelas releases
