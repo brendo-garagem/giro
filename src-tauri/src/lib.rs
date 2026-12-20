@@ -3,9 +3,13 @@ pub fn run() {
   let mut builder = tauri::Builder::default();
 
   // No computador, um link giro:// aberto pelo navegador volta para a janela que já está aberta.
+  // A atualização automática também só existe no computador.
   #[cfg(desktop)]
   {
     use tauri::Manager;
+    builder = builder
+      .plugin(tauri_plugin_process::init())
+      .plugin(tauri_plugin_updater::Builder::new().build());
     builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
       if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();

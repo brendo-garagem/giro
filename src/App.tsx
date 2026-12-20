@@ -3,7 +3,7 @@ import { Icon } from './icons'
 import { connectCloud, registerSale, useStore, type Payment, type SaleItem } from './store'
 import { cloudEnabled, watchUser } from './cloud'
 import { Entrar } from './screens/Entrar'
-import { checkUpdate, openUpdate, type Update } from './update'
+import { autoUpdate, checkUpdate, openUpdate, selfUpdates, type AutoState, type Update } from './update'
 import { ddmm, dowName, fairOf } from './format'
 import { Caixa } from './screens/Caixa'
 import { Cobrar } from './screens/Cobrar'
@@ -31,15 +31,18 @@ export function App() {
   // undefined = ainda verificando a conta; null = ninguém logado
   const [account, setAccount] = useState<string | null | undefined>(cloudEnabled ? undefined : null)
   useEffect(() => watchUser(u => { connectCloud(u?.uid ?? null); setAccount(u?.email ?? null) }), [])
-  if (cloudEnabled && account === undefined) return <div className="full blue" />
-  if (cloudEnabled && account === null) return <Entrar />
-  return <Shell account={account ?? null} />
+  return (
+    <>
+      <Atualizacao />
+      {cloudEnabled && account === undefined ? <div className="full blue" />
+        : cloudEnabled && account === null ? <Entrar />
+        : <Shell account={account ?? null} />}
+    </>
+  )
 }
 
 function Shell({ account }: { account: string | null }) {
   const state = useStore()
-  const [update, setUpdate] = useState<Update | null>(null)
-  useEffect(() => { checkUpdate(__APP_VERSION__).then(setUpdate) }, [])
   const wide = useWide()
   const [tab, setTab] = useState<Tab>('caixa')
   const [cart, setCart] = useState<CartLine[]>([])
@@ -67,13 +70,6 @@ function Shell({ account }: { account: string | null }) {
 
   return (
     <div className="app">
-      {update && (
-        <div className="update" role="status">
-          <span className="col grow" style={{ gap: 2 }}><strong>Versão {update.version} disponível</strong><span style={{ fontSize: 12, opacity: 0.8 }}>Você está na {__APP_VERSION__}. {update.direct ? 'Baixe e abra o instalador.' : 'Veja os instaladores.'}</span></span>
-          <button type="button" className="btn sm" onClick={() => openUpdate(update.url)}>Baixar</button>
-          <button type="button" className="round" aria-label="Fechar aviso" onClick={() => setUpdate(null)}><Icon name="close" size={18} /></button>
-        </div>
-      )}
       <aside className="side">
         <span className="logo">giro</span>
         <nav aria-label="Navegação principal">
@@ -110,6 +106,37 @@ function Shell({ account }: { account: string | null }) {
       {charging && !wide && cart.length > 0 && <div className="scrim" onClick={e => e.target === e.currentTarget && setCharging(false)}>{cobrar}</div>}
       {editing && <Produto key={editing} state={state} id={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {receiptSale && <VendaRegistrada sale={receiptSale} state={state} onClose={() => setReceipt(null)} />}
+    </div>
+  )
+}
+
+/** Atualização: no computador instala sozinha ao abrir; no celular mostra o aviso com o instalador. */
+function Atualizacao() {
+  const [auto, setAuto] = useState<AutoState | null>(null)
+  const [update, setUpdate] = useState<Update | null>(null)
+  const run = () => { autoUpdate(setAuto) }
+  useEffect(() => { if (selfUpdates) run(); else checkUpdate(__APP_VERSION__).then(setUpdate) }, [])
+
+  if (auto) return (
+    <div className="update" role="status">
+      <span className="col grow" style={{ gap: 2, padding: '4px 0' }}>
+        <strong>{auto.step === 'falhou' ? `A versão ${auto.version} não foi instalada` : `Atualizando para a versão ${auto.version}`}</strong>
+        <span style={{ fontSize: 12, opacity: 0.8 }}>
+          {auto.step === 'baixando' ? 'Baixando…' : auto.step === 'instalando' ? 'Instalando. Se o sistema pedir, digite a senha do computador.' : 'Você continua na versão atual.'}
+        </span>
+      </span>
+      {auto.step === 'falhou' && <>
+        <button type="button" className="btn sm" onClick={run}>Tentar de novo</button>
+        <button type="button" className="round" aria-label="Fechar aviso" onClick={() => setAuto(null)}><Icon name="close" size={18} /></button>
+      </>}
+    </div>
+  )
+  if (!update) return null
+  return (
+    <div className="update" role="status">
+      <span className="col grow" style={{ gap: 2 }}><strong>Versão {update.version} disponível</strong><span style={{ fontSize: 12, opacity: 0.8 }}>Você está na {__APP_VERSION__}. {update.direct ? 'Baixe e abra o instalador.' : 'Veja os instaladores.'}</span></span>
+      <button type="button" className="btn sm" onClick={() => openUpdate(update.url)}>Baixar</button>
+      <button type="button" className="round" aria-label="Fechar aviso" onClick={() => setUpdate(null)}><Icon name="close" size={18} /></button>
     </div>
   )
 }

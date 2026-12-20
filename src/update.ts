@@ -43,6 +43,35 @@ export async function checkUpdate(current: string): Promise<Update | null> {
   return release ? pickUpdate(release, current, navigator.userAgent) : null
 }
 
+/** No computador o app se atualiza sozinho; no celular o sistema exige que a pessoa confirme o instalador. */
+export const selfUpdates = '__TAURI_INTERNALS__' in window && !/Android|iPhone|iPad/i.test(navigator.userAgent)
+
+export type AutoState = { step: 'baixando' | 'instalando' | 'falhou'; version: string }
+
+/**
+ * Procura versão nova, baixa, instala e reabre o app. Roda ao abrir, antes de qualquer venda.
+ * No Linux o sistema pede a senha do computador para instalar; se a pessoa cancelar, fica o aviso para tentar de novo.
+ */
+export async function autoUpdate(onState: (s: AutoState | null) => void): Promise<void> {
+  if (!selfUpdates) return
+  let version = ''
+  try {
+    const { check } = await import('@tauri-apps/plugin-updater')
+    const update = await check()
+    if (!update) return
+    version = update.version
+    onState({ step: 'baixando', version })
+    await update.download()
+    onState({ step: 'instalando', version })
+    await update.install()
+    const { relaunch } = await import('@tauri-apps/plugin-process')
+    await relaunch()
+  } catch (e) {
+    console.error('atualização', e)
+    onState(version ? { step: 'falhou', version } : null)
+  }
+}
+
 export async function openUpdate(url: string) {
   if ('__TAURI_INTERNALS__' in window) {
     const { openUrl } = await import('@tauri-apps/plugin-opener')

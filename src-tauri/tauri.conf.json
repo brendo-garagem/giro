@@ -41,7 +41,8 @@
     },
     "category": "Finance",
     "shortDescription": "Caixa e estoque para feiras",
-    "longDescription": "Giro: caixa, estoque, vendas e agenda para quem vende em feira."
+    "longDescription": "Giro: caixa, estoque, vendas e agenda para quem vende em feira.",
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "deep-link": {
@@ -59,6 +60,12 @@
           "giro"
         ]
       }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVBNUM1ODY4RDE1RDIzQkQKUldTOUkxM1JhRmhjV3JNNmx1Q1VwZjVLL2p0RjZXUFBSVk44U3RRdkR2S2V0WlorSFpORjN2RCsK",
+      "endpoints": [
+        "https://github.com/brendo-garagem/giro/releases/latest/download/latest.json"
+      ]
     }
   }
 }
