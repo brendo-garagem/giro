@@ -1,0 +1,79 @@
+import { ReactNode, useEffect, useRef, useState } from 'react'
+import { Icon } from './icons'
+import type { Product } from './store'
+
+const TINTS = ['#F7DCD0', '#FBEBC2', '#DCE3F3', '#E4E9F6', '#EFE6D3', '#DDE6F5']
+const tintOf = (s: string) => TINTS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length]
+
+/** Foto do produto; sem foto, mostra a inicial sobre o padrão de azulejo. */
+export function Photo({ p, h, w, r = 15 }: { p: Pick<Product, 'name' | 'photo'>; h: number; w?: number; r?: number }) {
+  return (
+    <div className="photo" style={{ height: h, width: w ?? '100%', borderRadius: r, backgroundColor: tintOf(p.name), fontSize: Math.min(h, w ?? h) * 0.5 }}>
+      {p.photo ? <img src={p.photo} alt="" /> : (p.name.trim()[0] ?? '?').toUpperCase()}
+    </div>
+  )
+}
+
+export function Stepper({ value, onChange, label, large, min = 0, max }: { value: number; onChange: (v: number) => void; label: string; large?: boolean; min?: number; max?: number }) {
+  return (
+    <span className={'stepper' + (large ? ' lg' : '')}>
+      <button type="button" aria-label={`Tirar 1 ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} sw={2.4} /></button>
+      <b className="num">{value}</b>
+      <button type="button" className="p" aria-label={`Somar 1 ${label}`} disabled={max != null && value >= max} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} sw={2.6} /></button>
+    </span>
+  )
+}
+
+export function Meter({ value, full }: { value: number; full: number }) {
+  const pct = full > 0 ? Math.min(100, Math.round((value * 100) / full)) : 0
+  return <span className={'meter' + (value <= 2 ? ' low' : '')}><i style={{ width: pct + '%' }} /></span>
+}
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  return (
+    <div className="scrim" onClick={e => e.target === e.currentTarget && onClose()}>
+      <section className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <span className="grab" />
+        {children}
+      </section>
+    </div>
+  )
+}
+
+/** Deslizar para confirmar: evita cobrar sem querer. Enter ou espaço também confirmam. */
+export function Swipe({ label, onConfirm, disabled }: { label: string; onConfirm: () => void; disabled?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [x, setX] = useState(0)
+  const start = useRef<number | null>(null)
+  const max = () => (ref.current?.clientWidth ?? 300) - 64
+  return (
+    <div ref={ref} className="swipe" role="button" tabIndex={0} aria-label={label} aria-disabled={disabled} style={{ opacity: disabled ? 0.45 : 1 }}
+      onKeyDown={e => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onConfirm() } }}
+      onPointerDown={e => { if (disabled) return; start.current = e.clientX - x; e.currentTarget.setPointerCapture(e.pointerId) }}
+      onPointerMove={e => { if (start.current != null) setX(Math.max(0, Math.min(max(), e.clientX - start.current))) }}
+      onPointerUp={() => { if (start.current == null) return; start.current = null; if (x > max() * 0.7) onConfirm(); setX(0) }}
+      onPointerCancel={() => { start.current = null; setX(0) }}>
+      <span className="thumb" style={{ transform: `translateX(${x}px)` }}><Icon name="next" size={24} sw={2.6} /></span>
+      <span style={{ opacity: 1 - x / (max() || 1) }}>{label} »</span>
+    </div>
+  )
+}
+
+export function Bars({ data, height, values }: { data: { label: string; value: number }[]; height: number; values?: boolean }) {
+  const mx = Math.max(1, ...data.map(d => d.value))
+  return (
+    <span className="bars" style={{ height: height + (values ? 34 : 18) }}>
+      {data.map((d, i) => (
+        <span key={i}>
+          {values && d.value > 0 && <b className="num">{Math.round(d.value / 100)}</b>}
+          <i className={d.value === mx && d.value > 0 ? 'hi' : ''} style={{ height: Math.round((d.value * height) / mx) }} />
+          {d.label}
+        </span>
+      ))}
+    </span>
+  )
+}
