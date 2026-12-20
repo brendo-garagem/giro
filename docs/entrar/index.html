@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Giro · Entrar com Google</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#1E47C9;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{width:100%;max-width:420px;display:flex;flex-direction:column;gap:16px}
+  .logo{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1;color:#F6F0E4}
+  .card{background:#fff;color:#1B1A17;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+  h1{margin:0;font-size:22px}
+  p{margin:0;font-size:15px;line-height:1.5;color:#6B645B}
+  button,a.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border:none;border-radius:18px;background:#FFC21A;color:#1B1A17;font:inherit;font-size:17px;font-weight:700;box-shadow:0 4px 0 #C98F00;cursor:pointer;text-decoration:none}
+  button:disabled{opacity:.5;cursor:default}
+  #erro{color:#C2410C;font-weight:600}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <span class="logo">giro</span>
+  <div class="card">
+    <h1 id="titulo">Entrar com Google</h1>
+    <p id="texto">Escolha a sua conta do Google. Depois disso você volta para o Giro já com o login feito.</p>
+    <button id="entrar" type="button">Continuar com Google</button>
+    <a id="voltar" class="btn" hidden>Voltar para o Giro</a>
+    <p id="erro" role="alert" hidden></p>
+  </div>
+</main>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'
+
+  // Configuração pública do app Web do Giro (não é segredo).
+  const app = initializeApp({
+    apiKey: 'AIzaSyDFwPSAMbNXmXJ4VIskgiknv9mvyq1hL6o',
+    authDomain: 'giro-9f92e.firebaseapp.com',
+    projectId: 'giro-9f92e',
+    appId: '1:523735610380:web:c0379fb67d41c186edaa29',
+  })
+  const auth = getAuth(app)
+  const $ = id => document.getElementById(id)
+  const state = new URLSearchParams(location.search).get('state')
+
+  if (!state) {
+    $('texto').textContent = 'Esta página é aberta pelo app Giro. Abra o Giro e toque em "Entrar com Google".'
+    $('entrar').hidden = true
+  }
+
+  $('entrar').addEventListener('click', async () => {
+    $('entrar').disabled = true; $('erro').hidden = true
+    try {
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      const result = await signInWithPopup(auth, provider)
+      const token = GoogleAuthProvider.credentialFromResult(result)?.idToken
+      if (!token) throw new Error('sem-token')
+      await signOut(auth) // o login vale no app, não nesta página
+      const link = `giro://auth?state=${encodeURIComponent(state)}&id_token=${encodeURIComponent(token)}`
+      $('titulo').textContent = 'Tudo certo'
+      $('texto').textContent = 'Voltando para o Giro. Se nada acontecer, toque no botão abaixo.'
+      $('entrar').hidden = true
+      $('voltar').href = link; $('voltar').hidden = false
+      location.href = link
+    } catch (e) {
+      $('entrar').disabled = false
+      $('erro').textContent = e?.code === 'auth/popup-blocked' ? 'O navegador bloqueou a janela do Google. Permita pop-ups para esta página e tente de novo.'
+        : e?.code === 'auth/popup-closed-by-user' ? 'A janela do Google foi fechada antes de terminar.'
+        : e?.code === 'auth/unauthorized-domain' ? 'Este endereço ainda não foi autorizado no Firebase.'
+        : 'Não foi possível entrar com o Google. Tente de novo.'
+      $('erro').hidden = false
+    }
+  })
+</script>
+</body>
+</html>

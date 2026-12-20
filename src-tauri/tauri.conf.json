@@ -42,5 +42,23 @@
     "category": "Finance",
     "shortDescription": "Caixa e estoque para feiras",
     "longDescription": "Giro: caixa, estoque, vendas e agenda para quem vende em feira."
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": [
+            "giro"
+          ],
+          "host": "auth",
+          "appLink": false
+        }
+      ],
+      "desktop": {
+        "schemes": [
+          "giro"
+        ]
+      }
+    }
   }
 }

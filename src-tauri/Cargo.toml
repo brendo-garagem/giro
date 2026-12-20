@@ -1,6 +1,6 @@
 [package]
 name = "giro"
-version = "0.1.2"
+version = "0.1.3"
 description = "Caixa e estoque para feiras"
 authors = ["Brendo"]
 license = ""
@@ -24,3 +24,7 @@ log = "0.4"
 tauri = { version = "2.13.1", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-deep-link = "2"
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = { version = "2.5.5", features = ["deep-link"] }
