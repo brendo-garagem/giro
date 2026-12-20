@@ -57,9 +57,9 @@ Limite conhecido: se dois aparelhos venderem o mesmo produto ao mesmo tempo sem 
 
 ### Versões e atualização
 
-A versão fica em `package.json` (o Tauri lê de lá). Ao abrir, o app consulta a última release em `github.com/brendo-garagem/giro/releases` e, se for mais nova, mostra um aviso com o botão "Baixar", que abre o instalador certo para o aparelho (.deb, .apk ou .exe). A instalação em si é confirmada pela pessoa: nem o Android nem o .deb permitem instalar em silêncio.
+A versão fica em `package.json` (o Tauri lê de lá). No computador o app se atualiza sozinho: ao abrir, consulta `latest.json` da última release em `github.com/brendo-garagem/giro/releases`, baixa o instalador, confere a assinatura, instala e reabre. No Linux o sistema mostra uma janela pedindo a senha do computador, porque o `.deb` é instalado para todos os usuários. No Android o app mostra um aviso com o botão "Baixar" e a pessoa confirma o instalador, porque o Android não permite instalar em silêncio fora da loja.
 
-Para lançar uma versão: subir o número em `package.json` e `src-tauri/Cargo.toml`, gerar os instaladores com os nomes `Giro_<versão>_amd64.deb` e `Giro_<versão>_arm64.apk` e criar a release `v<versão>` com eles.
+Para lançar uma versão: subir o número em `package.json` e `src-tauri/Cargo.toml`, enviar o código e rodar `scripts/release.sh "o que mudou"`. O roteiro compila `Giro_<versão>_amd64.deb` e `Giro_<versão>_arm64.apk`, gera o `latest.json` e cria a release `v<versão>`. Ele precisa da chave de assinatura em `~/.tauri/giro-atualizacao.key`, que fica fora do repositório: sem ela, os apps instalados recusam a atualização.
 
 ### Falta
 
