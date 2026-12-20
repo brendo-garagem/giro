@@ -1,6 +1,27 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "giro", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 }
+    {
+      "name": "giro",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "giro-local",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_FIREBASE_API_KEY=",
+        "VITE_FIREBASE_PROJECT_ID=",
+        "npx",
+        "vite",
+        "--port",
+        "5174"
+      ],
+      "port": 5174
+    }
   ]
 }

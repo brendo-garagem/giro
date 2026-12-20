@@ -9,7 +9,9 @@ export type Payment = 'pix' | 'dinheiro' | 'cartao'
 export const PAYMENTS: { id: Payment; label: string }[] = [
   { id: 'pix', label: 'Pix' }, { id: 'dinheiro', label: 'Dinheiro' }, { id: 'cartao', label: 'Cartão' },
 ]
-export interface Product { id: string; name: string; price: number; cost?: number; stock: number; full: number; photo?: string; archived?: boolean; createdAt: number }
+// Artes (variações): cada arte é um produto com estoque e foto próprios. `group` é o nome do produto que elas dividem
+// (ex.: "Azulejo") e `art` o nome da arte; `name` guarda o nome completo ("Azulejo · Peixe"). Preço e custo valem para o grupo todo.
+export interface Product { id: string; name: string; group?: string; art?: string; price: number; cost?: number; stock: number; full: number; photo?: string; archived?: boolean; createdAt: number }
 export interface SaleItem { productId?: string; name: string; price: number; qty: number }
 export interface Sale { id: string; n: number; at: number; items: SaleItem[]; total: number; payment: Payment; received?: number; place: string; placeId?: string }
 /** Lugar de venda. dow = dia fixo da semana (0 domingo … 6 sábado), se tiver. */
@@ -102,20 +104,29 @@ export function useStore(): State {
 }
 export const getState = () => state
 
-export function saveProduct(input: { id?: string; name: string; price: number; cost?: number; stock: number; photo?: string }): string {
+export const artName = (group: string, art?: string) => (art ? `${group} · ${art}` : group)
+/** As artes do mesmo produto, na ordem em que foram cadastradas. */
+export const artsOf = (s: State, group?: string) => (group ? s.products.filter(p => p.group === group && !p.archived) : [])
+
+export function saveProduct(input: { id?: string; name: string; group?: string; art?: string; price: number; cost?: number; stock: number; photo?: string }): string {
   const now = Date.now()
   const old = input.id ? state.products.find(p => p.id === input.id) : undefined
+  // Nome, preço e custo do produto valem para todas as artes dele.
+  const oldGroup = old?.group ?? input.group
+  const shared = (list: Product[], selfId: string) => !input.group ? list : list.map(p =>
+    p.id !== selfId && p.group === oldGroup && (p.group !== input.group || p.price !== input.price || p.cost !== input.cost)
+      ? { ...p, group: input.group, name: artName(input.group!, p.art), price: input.price, cost: input.cost } : p)
   if (old) {
     const delta = input.stock - old.stock
     const moves = delta ? [...state.moves, { id: uid(), productId: old.id, at: now, delta, reason: (delta > 0 ? 'entrada' : 'ajuste') as Move['reason'] }] : state.moves
     const full = delta > 0 ? input.stock : Math.max(old.full, input.stock)
-    commit({ ...state, moves, products: state.products.map(p => p.id === old.id ? { ...p, ...input, id: old.id, full } : p) })
+    commit({ ...state, moves, products: shared(state.products.map(p => p.id === old.id ? { ...p, ...input, id: old.id, full } : p), old.id) })
     return old.id
   }
   const id = uid()
-  const p: Product = { id, name: input.name, price: input.price, cost: input.cost, stock: input.stock, full: input.stock, photo: input.photo, createdAt: now }
+  const p: Product = { id, name: input.name, group: input.group, art: input.art, price: input.price, cost: input.cost, stock: input.stock, full: input.stock, photo: input.photo, createdAt: now }
   const moves = input.stock ? [...state.moves, { id: uid(), productId: id, at: now, delta: input.stock, reason: 'entrada' as const }] : state.moves
-  commit({ ...state, products: [...state.products, p], moves })
+  commit({ ...state, products: shared([...state.products, p], id), moves })
   return id
 }
 export function archiveProduct(id: string) {

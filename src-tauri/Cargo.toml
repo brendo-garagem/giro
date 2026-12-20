@@ -1,6 +1,6 @@
 [package]
 name = "giro"
-version = "0.1.4"
+version = "0.1.5"
 description = "Caixa e estoque para feiras"
 authors = ["Brendo"]
 license = ""
