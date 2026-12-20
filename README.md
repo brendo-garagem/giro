@@ -46,7 +46,7 @@ O código já está pronto: login por e-mail e senha, dados de cada conta em `us
 
 Já está ligado ao projeto **Giro** (`giro-9f92e`) na conta Google pessoal, plano gratuito (Spark):
 
-- Authentication: e-mail e senha.
+- Authentication: e-mail e senha, e Google. O Google não permite login dentro da janela de um app, então o botão abre o navegador em `docs/entrar/` (publicada pelo GitHub Pages em brendo-garagem.github.io/giro/entrar/), e a página devolve o resultado para o app por um link `giro://auth`.
 - Firestore: banco `(default)` em `southamerica-east1` (São Paulo), com as regras de `firestore.rules` publicadas.
 - App Web "Giro"; a configuração dele está no `.env` (fora do Git; modelo em `.env.example`).
 - Gemini e Google Analytics ficaram desligados no projeto.

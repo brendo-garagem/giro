@@ -6,7 +6,7 @@ export function Entrar() {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('')
   const [msg, setMsg] = useState<{ text: string; ok?: boolean } | null>(null); const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
-  useEffect(() => { listenLoginLinks(err => { setWaiting(false); setMsg({ text: authError(err) }) }) }, [])
+  useEffect(() => { listenLoginLinks(() => { setWaiting(false); setMsg({ text: 'Não foi possível concluir o login com o Google. Toque em "Entrar com Google" e tente de novo.' }) }) }, [])
   const google = async () => {
     setMsg(null)
     try { await signInGoogle(); if ('__TAURI_INTERNALS__' in window) setWaiting(true) }
