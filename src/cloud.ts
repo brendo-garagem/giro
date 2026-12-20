@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import {
-  connectAuthEmulator, createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendPasswordResetEmail,
+  browserLocalPersistence, connectAuthEmulator, createUserWithEmailAndPassword, indexedDBLocalPersistence, initializeAuth,
+  onAuthStateChanged, sendPasswordResetEmail,
   signInWithEmailAndPassword, signOut, type User,
 } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
@@ -17,7 +18,8 @@ const config = {
 export const cloudEnabled = !!(config.apiKey && config.projectId)
 
 const app = cloudEnabled ? initializeApp(config) : null
-export const auth = app ? getAuth(app) : null
+// initializeAuth sem o módulo de popup: o getAuth() padrão trava no endereço tauri:// do app instalado.
+export const auth = app ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : null
 // Cache persistente: o caixa continua funcionando sem sinal na feira e sincroniza quando a internet volta.
 export const db = app ? initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
