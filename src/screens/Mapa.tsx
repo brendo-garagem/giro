@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Icon } from '../icons'
 import { placesOf, removePlace, savePlace, sumTotal, type Place, type Sale, type State } from '../store'
-import { addDays, brl, brlShort, dayKey, startOfDay } from '../format'
+import { addDays, brl, brlShort, dayKey, startOfDay, toneOf } from '../format'
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const DIAS3 = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -48,7 +48,7 @@ export function Mapa({ state }: { state: State }) {
     const g = layer.current!; g.clearLayers()
     for (const { p, total } of rows) {
       if (draft?.id === p.id) continue
-      const gema = p.dow === 0
+      const gema = toneOf(p) === 'gema'
       L.circleMarker([p.lat, p.lng], { radius: 10 + 34 * Math.sqrt(total / max), color: gema ? '#C98F00' : '#12307F', weight: 2, fillColor: gema ? '#FFC21A' : '#1E47C9', fillOpacity: total ? 0.55 : 0.25 })
         .bindTooltip(`${p.name}<br>${total ? brlShort(total) : 'sem vendas'}`, { permanent: true, direction: 'top', className: 'lbl-tip', offset: [0, -8] })
         .on('click', ev => { L.DomEvent.stopPropagation(ev); edit(p) }).addTo(g)
@@ -90,7 +90,7 @@ export function Mapa({ state }: { state: State }) {
               <option value="">Sem dia fixo</option>{DIAS.map((d, i) => <option key={i} value={i}>{d}</option>)}
             </select>
           </label>
-          <span className="mut" style={{ fontSize: 13 }}>Com dia fixo, o lugar entra na Agenda e as vendas desse dia caem nele.</span>
+          <span className="mut" style={{ fontSize: 13 }}>O dia fixo é opcional: ele já deixa o lugar marcado na Agenda toda semana. Sem dia fixo, marque os dias na Agenda.</span>
           <button type="button" className="btn block" disabled={!valid} onClick={save}>Salvar lugar</button>
           <div className="row between">
             <button type="button" className="link quiet" onClick={() => setDraft(null)}>Cancelar</button>
@@ -102,7 +102,7 @@ export function Mapa({ state }: { state: State }) {
           <span className="lbl">Lugares · {dow == null ? 'todos os dias' : DIAS[dow].toLowerCase()}</span>
           {rows.map(({ p, total, n, days }) => (
             <button key={p.id} type="button" className="row" style={{ gap: 12, textAlign: 'left' }} onClick={() => { edit(p); map.current?.panTo([p.lat, p.lng]) }}>
-              <span className={'daybadge ' + (p.dow === 0 ? 'gema' : 'cob')}><Icon name="mapa" size={20} /></span>
+              <span className={'daybadge ' + toneOf(p)}><Icon name="mapa" size={20} /></span>
               <span className="col grow" style={{ gap: 6 }}>
                 <span className="row between" style={{ fontSize: 15 }}><span className="ell" style={{ fontWeight: 700 }}>{p.name}</span><span className="num" style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{brl(total)}</span></span>
                 <span className="meter"><i style={{ width: Math.round((total * 100) / max) + '%' }} /></span>

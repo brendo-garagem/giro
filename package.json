@@ -1,7 +1,7 @@
 {
   "name": "giro",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "@fontsource-variable/bricolage-grotesque": "^5.0.0",
     "@fontsource-variable/inter": "^5.0.0",
     "@tauri-apps/plugin-deep-link": "^2.6.3",
+    "@tauri-apps/plugin-geolocation": "^2.5.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",

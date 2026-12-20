@@ -11,8 +11,8 @@ export function hourBuckets(sales: State['sales']) {
   return Array.from({ length: to - from + 1 }, (_, i) => ({ label: from + i + 'h', value: sumTotal(sales.filter(s => new Date(s.at).getHours() === from + i)) }))
 }
 
-export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProduct }: {
-  state: State; cart: CartLine[]; total: number; setQty: (l: Omit<CartLine, 'qty'>, q: number) => void; onCharge: () => void; onTotal: () => void; onNewProduct: () => void
+export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProduct, onPlace }: {
+  state: State; cart: CartLine[]; total: number; setQty: (l: Omit<CartLine, 'qty'>, q: number) => void; onCharge: () => void; onTotal: () => void; onNewProduct: () => void; onPlace: () => void
 }) {
   const [q, setQ] = useState(''); const [byName, setByName] = useState(false); const [free, setFree] = useState(false)
   const now = new Date(); const fair = fairOf(now)
@@ -30,7 +30,7 @@ export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProd
     <div className="page">
       <div className="row between">
         <span className="logo m-only">giro</span>
-        <span className="pill"><span className={'dot' + (fair ? '' : ' off')} />{fair ? `${fair.place} · ao vivo` : 'Fora da feira'}</span>
+        <button type="button" className="pill" aria-label="Mudar o local de hoje" onClick={onPlace}><span className={'dot' + (fair ? '' : ' off')} />{fair ? `${fair.place} · ao vivo` : 'Marcar local de hoje'}<Icon name="next" size={14} sw={2.6} /></button>
       </div>
       <button type="button" className="hero" onClick={onTotal} aria-label={`Vendido hoje: ${brl(dayTotal)}. Ver vendas`}>
         <span className="row between"><span className="sub">Vendido hoje</span>

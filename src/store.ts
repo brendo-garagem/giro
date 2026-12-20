@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore'
 import { db } from './cloud'
-import { fairOf, setPlaces } from './format'
+import { dayKey, fairOf, planOf, setPlaces } from './format'
 
 // Camada de dados. Sem conta, grava no próprio aparelho (localStorage).
 // Com conta, cada usuário tem suas coleções no Firestore: users/{uid}/products, sales e moves.
@@ -17,8 +17,10 @@ export interface Sale { id: string; n: number; at: number; items: SaleItem[]; to
 /** Lugar de venda. dow = dia fixo da semana (0 domingo … 6 sábado), se tiver. */
 export interface Place { id: string; name: string; area: string; lat: number; lng: number; dow?: number; createdAt: number }
 export interface Move { id: string; productId: string; at: number; delta: number; reason: 'venda' | 'entrada' | 'ajuste' | 'estorno' }
-export interface State { products: Product[]; sales: Sale[]; moves: Move[]; places: Place[] }
-const EMPTY: State = { products: [], sales: [], moves: [], places: [] }
+/** Dia marcado na agenda. id = data (AAAA-MM-DD); placeIds = locais do dia, na ordem; current = onde a pessoa está agora. */
+export interface Day { id: string; placeIds: string[]; current?: string }
+export interface State { products: Product[]; sales: Sale[]; moves: Move[]; places: Place[]; days: Day[] }
+const EMPTY: State = { products: [], sales: [], moves: [], places: [], days: [] }
 // Lugares iniciais, com posição aproximada; dá para ajustar na aba Mapa.
 const DEFAULT_PLACES: Place[] = [
   { id: 'glicerio', name: 'General Glicério', area: 'Laranjeiras', lat: -22.9372, lng: -43.1893, dow: 6, createdAt: 1 },
@@ -41,13 +43,13 @@ function load(): State {
   } catch { /* começa vazio */ }
   return EMPTY
 }
-const COLS = ['products', 'sales', 'moves', 'places'] as const
+const COLS = ['products', 'sales', 'moves', 'places', 'days'] as const
 type Row = { id: string }
-const ORDER = { products: (x: Product) => x.createdAt, sales: (x: Sale) => x.at, moves: (x: Move) => x.at, places: (x: Place) => x.createdAt }
+const ORDER = { products: (x: Product) => x.createdAt, sales: (x: Sale) => x.at, moves: (x: Move) => x.at, places: (x: Place) => x.createdAt, days: (x: Day) => +new Date(x.id) }
 let user: string | null = null
 let unsubs: (() => void)[] = []
-const emit = () => { setPlaces(placesOf(state)); listeners.forEach(l => l()) }
-setPlaces(placesOf(state))
+const emit = () => { setPlaces(placesOf(state), state.days); listeners.forEach(l => l()) }
+setPlaces(placesOf(state), state.days)
 
 function commit(next: State) {
   const prev = state
@@ -166,11 +168,27 @@ export function undoSale(id: string) {
   })
   commit({ ...state, products, moves, sales: state.sales.filter(s => s.id !== id) })
 }
-export function savePlace(input: Omit<Place, 'id' | 'createdAt'> & { id?: string }) {
+export function savePlace(input: Omit<Place, 'id' | 'createdAt'> & { id?: string }): string {
   const base = placesOf(state)
   const old = input.id ? base.find(p => p.id === input.id) : undefined
   const next: Place = { ...input, id: old?.id ?? uid(), createdAt: old?.createdAt ?? Date.now() }
   commit({ ...state, places: old ? base.map(p => (p.id === old.id ? next : p)) : [...base, next] })
+  return next.id
+}
+const putDay = (day: Day) => commit({ ...state, days: [...state.days.filter(d => d.id !== day.id), day] })
+/** Marca os locais de um dia (lista vazia = sem feira nesse dia). */
+export function setDay(date: Date | number, placeIds: string[]) {
+  const id = dayKey(date); const old = state.days.find(d => d.id === id)
+  putDay({ id, placeIds, current: old?.current && placeIds.includes(old.current) ? old.current : undefined })
+}
+/** Desfaz a marcação: o dia volta a seguir o dia fixo da semana, se houver. */
+export function clearDay(date: Date | number) {
+  commit({ ...state, days: state.days.filter(d => d.id !== dayKey(date)) })
+}
+/** Mudou de local hoje: as próximas vendas caem no novo local; as anteriores ficam onde foram feitas. */
+export function moveTo(placeId: string) {
+  const now = Date.now(); const ids = planOf(now).places.map(p => p.id)
+  putDay({ id: dayKey(now), placeIds: ids.includes(placeId) ? ids : [...ids, placeId], current: placeId })
 }
 export function removePlace(id: string) {
   commit({ ...state, places: placesOf(state).filter(p => p.id !== id) })

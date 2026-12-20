@@ -25,14 +25,32 @@ export const dow3 = (d: Date) => DOW3[d.getDay()]
 export const ddmm = (d: Date | number) => { const x = new Date(d); return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}` }
 export const hhmm = (d: Date | number) => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}` }
 
-// A agenda vem dos lugares cadastrados (aba Mapa): cada lugar pode ter um dia fixo da semana.
+// A agenda: cada dia pode ter um ou mais locais marcados à mão (aba Agenda). Sem marcação, vale o dia fixo
+// da semana do lugar, se ele tiver um. No dia, `current` diz em qual local a pessoa está agora.
 export interface PlaceLike { id: string; name: string; area: string; lat: number; lng: number; dow?: number }
+export interface DayLike { id: string; placeIds: string[]; current?: string }
 export interface Fair { id: string; place: string; area: string; tone: 'cob' | 'gema' }
+export interface DayPlan { places: PlaceLike[]; currentId?: string; marked: boolean }
 let places: PlaceLike[] = []
-export const setPlaces = (list: PlaceLike[]) => { places = list }
-export const toneOf = (p: { dow?: number }): Fair['tone'] => (p.dow === 0 ? 'gema' : 'cob')
+let days = new Map<string, DayLike>()
+export const setPlaces = (list: PlaceLike[], dayList: DayLike[] = []) => { places = list; days = new Map(dayList.map(d => [d.id, d])) }
+/** Cor do lugar: alterna pela ordem de cadastro, para dois lugares vizinhos na agenda não ficarem iguais. */
+export const toneOf = (p: { id?: string; dow?: number }): Fair['tone'] => {
+  const i = places.findIndex(x => x.id === p.id)
+  return (i >= 0 ? i % 2 === 1 : p.dow === 0) ? 'gema' : 'cob'
+}
+/** Os locais de um dia. `marked` diz se a pessoa marcou o dia à mão (senão veio do dia fixo). */
+export function planOf(d: Date | number): DayPlan {
+  const day = days.get(dayKey(d))
+  const list = day
+    ? day.placeIds.map(id => places.find(p => p.id === id)).filter((p): p is PlaceLike => !!p)
+    : places.filter(x => x.dow === new Date(d).getDay())
+  const currentId = day?.current && list.some(p => p.id === day.current) ? day.current : list[0]?.id
+  return { places: list, currentId, marked: !!day }
+}
+/** O local em que a pessoa está (hoje) ou o primeiro local marcado (outros dias). */
 export function fairOf(d: Date | number): Fair | null {
-  const dow = new Date(d).getDay()
-  const p = places.find(x => x.dow === dow)
+  const plan = planOf(d)
+  const p = plan.places.find(x => x.id === plan.currentId)
   return p ? { id: p.id, place: p.name, area: p.area, tone: toneOf(p) } : null
 }

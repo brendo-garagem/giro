@@ -10,6 +10,7 @@ import { Cobrar } from './screens/Cobrar'
 import { VendaRegistrada } from './screens/VendaRegistrada'
 import { Estoque } from './screens/Estoque'
 import { Produto } from './screens/Produto'
+import { LocalDoDia } from './screens/Local'
 import { Vendas } from './screens/Vendas'
 import { Agenda } from './screens/Agenda'
 import { Mapa } from './screens/Mapa'
@@ -49,6 +50,7 @@ function Shell({ account }: { account: string | null }) {
   const [charging, setCharging] = useState(false)
   const [receipt, setReceipt] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const [placing, setPlacing] = useState(false)
   const today = new Date(); const fair = fairOf(today)
 
   const setQty = (line: Omit<CartLine, 'qty'>, qty: number) => setCart(c => {
@@ -75,16 +77,16 @@ function Shell({ account }: { account: string | null }) {
         <nav aria-label="Navegação principal">
           {TABS.map(t => <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}><Icon name={t.id} size={20} />{t.label}</button>)}
         </nav>
-        <div className="foot">
+        <button type="button" className="foot" aria-label="Mudar o local de hoje" onClick={() => setPlacing(true)}>
           <span className="row lbl" style={{ gap: 6, color: 'inherit' }}><span className={'dot' + (fair ? '' : ' off')} />{fair ? 'Feira de hoje' : 'Hoje'}</span>
           <strong style={{ fontSize: 16 }}>{fair ? fair.place : 'Sem feira'}</strong>
-          <span style={{ textTransform: 'capitalize' }}>{dowName(today)}, {ddmm(today)}</span>
-        </div>
+          <span style={{ textTransform: 'capitalize' }}>{dowName(today)}, {ddmm(today)} · mudar</span>
+        </button>
       </aside>
 
       {tab === 'caixa' && (
         <div className="wide grow">
-          <main className="screen"><Caixa state={state} cart={cart} setQty={setQty} total={total} onCharge={() => setCharging(true)} onTotal={() => go('vendas')} onNewProduct={() => setEditing('new')} /></main>
+          <main className="screen"><Caixa state={state} cart={cart} setQty={setQty} total={total} onCharge={() => setCharging(true)} onTotal={() => go('vendas')} onNewProduct={() => setEditing('new')} onPlace={() => setPlacing(true)} /></main>
           {wide && <aside className="panel" aria-label="Venda atual">{cobrar || <div className="card mut" style={{ borderRadius: 28, padding: 22 }}><h2 style={{ color: 'var(--tinta)' }}>Venda atual</h2><p>Clique num produto para começar uma venda.</p></div>}</aside>}
         </div>
       )}
@@ -105,6 +107,7 @@ function Shell({ account }: { account: string | null }) {
 
       {charging && !wide && cart.length > 0 && <div className="scrim" onClick={e => e.target === e.currentTarget && setCharging(false)}>{cobrar}</div>}
       {editing && <Produto key={editing} state={state} id={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {placing && <LocalDoDia state={state} date={today} onClose={() => setPlacing(false)} />}
       {receiptSale && <VendaRegistrada sale={receiptSale} state={state} onClose={() => setReceipt(null)} />}
     </div>
   )

@@ -2,6 +2,12 @@
 pub fn run() {
   let mut builder = tauri::Builder::default();
 
+  // GPS: só no celular.
+  #[cfg(mobile)]
+  {
+    builder = builder.plugin(tauri_plugin_geolocation::init());
+  }
+
   // No computador, um link giro:// aberto pelo navegador volta para a janela que já está aberta.
   // A atualização automática também só existe no computador.
   #[cfg(desktop)]
