@@ -1,7 +1,7 @@
 {
   "name": "giro",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.0.0",
     "@fontsource-variable/inter": "^5.0.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "@types/leaflet": "^1.9.23",
     "firebase": "^13.5.1",
     "leaflet": "^1.9.4",

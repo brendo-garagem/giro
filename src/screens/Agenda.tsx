@@ -57,7 +57,7 @@ export function Agenda({ state, account, onCaixa }: { state: State; account: str
       ) })}
       <div className="card row between" style={{ borderRadius: 20, marginTop: 8 }}>
         <span className="col grow" style={{ gap: 2 }}>
-          <span className="lbl">Conta</span>
+          <span className="lbl">Conta · Giro {__APP_VERSION__}</span>
           <span className="ell" style={{ fontSize: 14, fontWeight: 600 }}>{account ?? 'Só neste aparelho'}</span>
           <span className="mut" style={{ fontSize: 12 }}>{account ? 'Sincroniza entre celular e computador.' : cloudEnabled ? '' : 'Sem sincronização configurada.'}</span>
         </span>

@@ -55,6 +55,12 @@ Na primeira vez que a conta entra, o que estava guardado no aparelho sobe para a
 
 Limite conhecido: se dois aparelhos venderem o mesmo produto ao mesmo tempo sem internet, vale a contagem de estoque do último que sincronizar.
 
+### Versões e atualização
+
+A versão fica em `package.json` (o Tauri lê de lá). Ao abrir, o app consulta a última release em `github.com/brendo-garagem/giro/releases` e, se for mais nova, mostra um aviso com o botão "Baixar", que abre o instalador certo para o aparelho (.deb, .apk ou .exe). A instalação em si é confirmada pela pessoa: nem o Android nem o .deb permitem instalar em silêncio.
+
+Para lançar uma versão: subir o número em `package.json` e `src-tauri/Cargo.toml`, gerar os instaladores com os nomes `Giro_<versão>_amd64.deb` e `Giro_<versão>_arm64.apk` e criar a release `v<versão>` com eles.
+
 ### Falta
 
 - [x] Instalador Linux (.deb): `npm run deb`
@@ -63,5 +69,5 @@ Limite conhecido: se dois aparelhos venderem o mesmo produto ao mesmo tempo sem 
 - [x] Instalador Android (.apk, só arm64, assinado com chave de teste)
 - [ ] Chave de assinatura definitiva do Android (necessária antes de distribuir e para atualizar sem reinstalar)
 - [ ] Instalador Windows (.exe)
-- [x] Repositório: github.com/brendo-garagem/giro (privado)
-- [ ] Atualização automática pelas releases
+- [x] Repositório público: github.com/brendo-garagem/giro
+- [x] Aviso de versão nova dentro do app, a partir das releases do GitHub

@@ -3,6 +3,7 @@ import { Icon } from './icons'
 import { connectCloud, registerSale, useStore, type Payment, type SaleItem } from './store'
 import { cloudEnabled, watchUser } from './cloud'
 import { Entrar } from './screens/Entrar'
+import { checkUpdate, openUpdate, type Update } from './update'
 import { ddmm, dowName, fairOf } from './format'
 import { Caixa } from './screens/Caixa'
 import { Cobrar } from './screens/Cobrar'
@@ -37,6 +38,8 @@ export function App() {
 
 function Shell({ account }: { account: string | null }) {
   const state = useStore()
+  const [update, setUpdate] = useState<Update | null>(null)
+  useEffect(() => { checkUpdate(__APP_VERSION__).then(setUpdate) }, [])
   const wide = useWide()
   const [tab, setTab] = useState<Tab>('caixa')
   const [cart, setCart] = useState<CartLine[]>([])
@@ -64,6 +67,13 @@ function Shell({ account }: { account: string | null }) {
 
   return (
     <div className="app">
+      {update && (
+        <div className="update" role="status">
+          <span className="col grow" style={{ gap: 2 }}><strong>Versão {update.version} disponível</strong><span style={{ fontSize: 12, opacity: 0.8 }}>Você está na {__APP_VERSION__}. {update.direct ? 'Baixe e abra o instalador.' : 'Veja os instaladores.'}</span></span>
+          <button type="button" className="btn sm" onClick={() => openUpdate(update.url)}>Baixar</button>
+          <button type="button" className="round" aria-label="Fechar aviso" onClick={() => setUpdate(null)}><Icon name="close" size={18} /></button>
+        </div>
+      )}
       <aside className="side">
         <span className="logo">giro</span>
         <nav aria-label="Navegação principal">
