@@ -25,13 +25,8 @@ export interface Session { id: string; placeId?: string; place: string; start: n
 export interface Expense { id: string; at: number; label: string; amount: number; placeId?: string }
 export interface State { products: Product[]; sales: Sale[]; moves: Move[]; places: Place[]; days: Day[]; sessions: Session[]; expenses: Expense[] }
 const EMPTY: State = { products: [], sales: [], moves: [], places: [], days: [], sessions: [], expenses: [] }
-// Lugares iniciais, com posição aproximada; dá para ajustar na aba Mapa.
-const DEFAULT_PLACES: Place[] = [
-  { id: 'glicerio', name: 'General Glicério', area: 'Laranjeiras', lat: -22.9372, lng: -43.1893, dow: 6, createdAt: 1 },
-  { id: 'gloria', name: 'Glória', area: 'Glória', lat: -22.9203, lng: -43.1762, dow: 0, createdAt: 2 },
-]
-/** Lugares em uso: os cadastrados ou, enquanto ninguém mexeu, os iniciais. */
-export const placesOf = (s: State) => (s.places.length ? s.places : DEFAULT_PLACES)
+/** Lugares cadastrados pela pessoa. A conta começa sem nenhum. */
+export const placesOf = (s: State) => s.places
 
 const KEY = 'giro:v1'
 const LOW = 2

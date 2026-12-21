@@ -100,6 +100,7 @@ export function Mapa({ state }: { state: State }) {
       ) : (
         <div className="card col" style={{ gap: 14, borderRadius: 24 }}>
           <span className="lbl">Lugares · {dow == null ? 'todos os dias' : DIAS[dow].toLowerCase()}</span>
+          {rows.length === 0 && <span className="mut" style={{ fontSize: 14 }}>Nenhum lugar cadastrado. Toque em "Lugar" e marque o ponto no mapa.</span>}
           {rows.map(({ p, total, n, days }) => (
             <button key={p.id} type="button" className="row" style={{ gap: 12, textAlign: 'left' }} onClick={() => { edit(p); map.current?.panTo([p.lat, p.lng]) }}>
               <span className={'daybadge ' + toneOf(p)}><Icon name="mapa" size={20} /></span>

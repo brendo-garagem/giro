@@ -37,7 +37,7 @@ npm run dev
 Abre em http://127.0.0.1:5173. Em tela larga vira o layout de computador; em tela estreita, o de celular.
 
 - `src/store.ts`: todos os dados (produtos, vendas, movimentos de estoque). Hoje grava no próprio aparelho (localStorage). A troca para o Firebase acontece só nesse arquivo.
-- `src/format.ts`: dinheiro (sempre em centavos), datas e a agenda fixa (sábado Glicério, domingo Glória).
+- `src/format.ts`: dinheiro (sempre em centavos), datas e a agenda (locais marcados por dia; dia fixo da semana é opcional).
 - `src/screens/`: uma tela por arquivo.
 
 ### Sincronização (Firebase)

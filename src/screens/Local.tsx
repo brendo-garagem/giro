@@ -63,6 +63,7 @@ export function LocalDoDia({ state, date, onClose }: { state: State; date: Date;
       {today && gpsAvailable && <button type="button" className="btn ghost block" disabled={busy} onClick={whereAmI}><Icon name="mapa" size={20} />{busy ? 'Procurando…' : 'Usar minha localização'}</button>}
       {msg && <span role="status" style={{ fontSize: 14, fontWeight: 600, color: 'var(--cob)' }}>{msg}</span>}
 
+      {places.length === 0 && !adding && <span className="mut" style={{ fontSize: 14 }}>Você ainda não cadastrou nenhum local. Crie o primeiro em "Novo local".</span>}
       <div className="col" style={{ gap: 8 }}>
         {places.map(p => {
           const on = ids.includes(p.id); const here = today && plan.currentId === p.id
