@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { Icon } from '../icons'
 import { Bars, Meter, Photo, Sheet, Stepper } from '../ui'
 import { isLow, loadExamples, soldQty, sumItems, sumTotal, type State } from '../store'
-import { addDays, brl, dayKey, fairOf, parseMoney } from '../format'
+import { addDays, brl, dayKey, parseMoney } from '../format'
 import type { CartLine } from '../App'
+import { Contador, Saldo } from './Dia'
 
 export function hourBuckets(sales: State['sales']) {
   const hours = sales.map(s => new Date(s.at).getHours())
@@ -15,7 +16,7 @@ export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProd
   state: State; cart: CartLine[]; total: number; setQty: (l: Omit<CartLine, 'qty'>, q: number) => void; onCharge: () => void; onTotal: () => void; onNewProduct: () => void; onPlace: () => void
 }) {
   const [q, setQ] = useState(''); const [byName, setByName] = useState(false); const [free, setFree] = useState(false)
-  const now = new Date(); const fair = fairOf(now)
+  const now = new Date()
   const today = state.sales.filter(s => dayKey(s.at) === dayKey(now))
   const lastWeek = sumTotal(state.sales.filter(s => dayKey(s.at) === dayKey(addDays(now, -7))))
   const dayTotal = sumTotal(today)
@@ -28,10 +29,8 @@ export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProd
 
   return (
     <div className="page">
-      <div className="row between">
-        <span className="logo m-only">giro</span>
-        <button type="button" className="pill" aria-label="Mudar o local de hoje" onClick={onPlace}><span className={'dot' + (fair ? '' : ' off')} />{fair ? `${fair.place} · ao vivo` : 'Marcar local de hoje'}<Icon name="next" size={14} sw={2.6} /></button>
-      </div>
+      <span className="logo m-only">giro</span>
+      <Contador state={state} onPlace={onPlace} />
       <button type="button" className="hero" onClick={onTotal} aria-label={`Vendido hoje: ${brl(dayTotal)}. Ver vendas`}>
         <span className="row between"><span className="sub">Vendido hoje</span>
           {delta != null && <span className="delta"><Icon name={delta >= 0 ? 'up' : 'down'} size={16} sw={2.8} />{Math.abs(delta)}% vs. semana passada</span>}</span>
@@ -41,6 +40,7 @@ export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProd
           <span style={{ width: 160 }}><Bars data={hourBuckets(today)} height={30} /></span>
         </span>
       </button>
+      <Saldo state={state} />
       <div className="row">
         <label className="search"><Icon name="search" size={20} /><span className="sr">Buscar produto</span><input type="search" placeholder="Buscar produto" value={q} onChange={e => setQ(e.target.value)} /></label>
         <button type="button" className="btn sm dark" style={{ height: 50 }} onClick={() => setFree(true)}><Icon name="keypad" size={18} />Valor livre</button>

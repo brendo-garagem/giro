@@ -19,8 +19,12 @@ export interface Place { id: string; name: string; area: string; lat: number; ln
 export interface Move { id: string; productId: string; at: number; delta: number; reason: 'venda' | 'entrada' | 'ajuste' | 'estorno' }
 /** Dia marcado na agenda. id = data (AAAA-MM-DD); placeIds = locais do dia, na ordem; current = onde a pessoa está agora. */
 export interface Day { id: string; placeIds: string[]; current?: string }
-export interface State { products: Product[]; sales: Sale[]; moves: Move[]; places: Place[]; days: Day[] }
-const EMPTY: State = { products: [], sales: [], moves: [], places: [], days: [] }
+/** Período de trabalho num local: do "Começar" ao "Parar". Sem `end`, o contador está rodando. */
+export interface Session { id: string; placeId?: string; place: string; start: number; end?: number }
+/** Despesa do dia (almoço, transporte…), em centavos. */
+export interface Expense { id: string; at: number; label: string; amount: number; placeId?: string }
+export interface State { products: Product[]; sales: Sale[]; moves: Move[]; places: Place[]; days: Day[]; sessions: Session[]; expenses: Expense[] }
+const EMPTY: State = { products: [], sales: [], moves: [], places: [], days: [], sessions: [], expenses: [] }
 // Lugares iniciais, com posição aproximada; dá para ajustar na aba Mapa.
 const DEFAULT_PLACES: Place[] = [
   { id: 'glicerio', name: 'General Glicério', area: 'Laranjeiras', lat: -22.9372, lng: -43.1893, dow: 6, createdAt: 1 },
@@ -43,9 +47,9 @@ function load(): State {
   } catch { /* começa vazio */ }
   return EMPTY
 }
-const COLS = ['products', 'sales', 'moves', 'places', 'days'] as const
+const COLS = ['products', 'sales', 'moves', 'places', 'days', 'sessions', 'expenses'] as const
 type Row = { id: string }
-const ORDER = { products: (x: Product) => x.createdAt, sales: (x: Sale) => x.at, moves: (x: Move) => x.at, places: (x: Place) => x.createdAt, days: (x: Day) => +new Date(x.id) }
+const ORDER = { products: (x: Product) => x.createdAt, sales: (x: Sale) => x.at, moves: (x: Move) => x.at, places: (x: Place) => x.createdAt, days: (x: Day) => +new Date(x.id), sessions: (x: Session) => x.start, expenses: (x: Expense) => x.at }
 let user: string | null = null
 let unsubs: (() => void)[] = []
 const emit = () => { setPlaces(placesOf(state), state.days); listeners.forEach(l => l()) }
@@ -154,7 +158,8 @@ export function registerSale(items: SaleItem[], payment: Payment, received?: num
     moves.push({ id: uid(), productId: p.id, at: now, delta: -qty, reason: 'venda' })
     return { ...p, stock: Math.max(0, p.stock - qty) }
   })
-  commit({ ...state, products, moves, sales: [...state.sales, sale] })
+  // Vendeu com o contador parado: ele começa sozinho, para o tempo no local não ficar de fora.
+  commit({ ...state, products, moves, sales: [...state.sales, sale], sessions: runningOf(state, now) ? state.sessions : opened(now) })
   return sale
 }
 export function undoSale(id: string) {
@@ -188,8 +193,34 @@ export function clearDay(date: Date | number) {
 /** Mudou de local hoje: as próximas vendas caem no novo local; as anteriores ficam onde foram feitas. */
 export function moveTo(placeId: string) {
   const now = Date.now(); const ids = planOf(now).places.map(p => p.id)
-  putDay({ id: dayKey(now), placeIds: ids.includes(placeId) ? ids : [...ids, placeId], current: placeId })
+  const day: Day = { id: dayKey(now), placeIds: ids.includes(placeId) ? ids : [...ids, placeId], current: placeId }
+  // Saiu do local: o contador de lá para. No novo local, é só tocar em Começar (ou vender).
+  const run = runningOf(state, now)
+  const sessions = run && run.placeId !== placeId ? closed(now) : state.sessions
+  commit({ ...state, days: [...state.days.filter(d => d.id !== day.id), day], sessions })
 }
+
+// ----- contador de tempo -----
+const endOfDay = (t: number) => { const x = new Date(t); x.setHours(23, 59, 59, 999); return +x }
+/** Fim de um período: o registrado, agora (se está rodando hoje) ou o fim do dia em que começou (se ficou esquecido). */
+export const endOf = (x: Session, now: number) => x.end ?? (dayKey(x.start) === dayKey(now) ? now : endOfDay(x.start))
+/** O período em andamento, se houver (só vale o que começou hoje). */
+export const runningOf = (s: State, now = Date.now()) => s.sessions.find(x => x.end == null && dayKey(x.start) === dayKey(now))
+const closed = (now: number) => state.sessions.map(x => (x.end == null ? { ...x, end: endOf(x, now) } : x))
+const opened = (now: number): Session[] => { const f = fairOf(now); return [...closed(now), { id: uid(), placeId: f?.id, place: f?.place ?? 'Sem local', start: now }] }
+export function startTimer() { const now = Date.now(); if (!runningOf(state, now)) commit({ ...state, sessions: opened(now) }) }
+export function stopTimer() { commit({ ...state, sessions: closed(Date.now()) }) }
+/** Tempo trabalhado dentro de um intervalo, em milissegundos. */
+export const workedMs = (sessions: Session[], from: number, to: number, now = Date.now()) =>
+  sessions.reduce((s, x) => s + Math.max(0, Math.min(endOf(x, now), to) - Math.max(x.start, from)), 0)
+
+// ----- despesas -----
+export function addExpense(label: string, amount: number) {
+  const now = Date.now()
+  commit({ ...state, expenses: [...state.expenses, { id: uid(), at: now, label, amount, placeId: fairOf(now)?.id }] })
+}
+export function removeExpense(id: string) { commit({ ...state, expenses: state.expenses.filter(e => e.id !== id) }) }
+export const sumExpenses = (list: Expense[]) => list.reduce((s, e) => s + e.amount, 0)
 export function removePlace(id: string) {
   commit({ ...state, places: placesOf(state).filter(p => p.id !== id) })
 }

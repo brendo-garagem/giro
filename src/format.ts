@@ -23,6 +23,8 @@ export const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho'
 export const dowName = (d: Date) => DOW[d.getDay()]
 export const dow3 = (d: Date) => DOW3[d.getDay()]
 export const ddmm = (d: Date | number) => { const x = new Date(d); return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}` }
+/** Duração curta: "45 min", "2h 05". */
+export const dur = (ms: number) => { const m = Math.max(0, Math.floor(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}` }
 export const hhmm = (d: Date | number) => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}` }
 
 // A agenda: cada dia pode ter um ou mais locais marcados à mão (aba Agenda). Sem marcação, vale o dia fixo

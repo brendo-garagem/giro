@@ -16,6 +16,9 @@ const PATHS: Record<string, string> = {
   sort: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  play: '<path d="M8 5.5v13l11-6.500z"/>', stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+  wallet: '<path d="M4 7.5A2.500 2.500 0 0 1 6.500 5H18v4"/><rect x="4" y="9" width="16" height="10" rx="2"/><circle cx="16" cy="14" r="1"/>',
 }
 export function Icon({ name, size = 22, sw = 2 }: { name: string; size?: number; sw?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[name] ?? '' }} />

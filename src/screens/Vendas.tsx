@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Icon } from '../icons'
 import { Bars, Photo } from '../ui'
-import { PAYMENTS, sumItems, sumTotal, undoSale, type Sale, type State } from '../store'
-import { addDays, brl, brlShort, dayKey, ddmm, dow3, fairOf, hhmm, MESES, startOfDay } from '../format'
+import { PAYMENTS, placesOf, sumExpenses, sumItems, sumTotal, undoSale, workedMs, type Sale, type State } from '../store'
+import { ExpenseRow } from './Dia'
+import { addDays, brl, brlShort, dayKey, ddmm, dow3, dur, fairOf, hhmm, MESES, startOfDay } from '../format'
 import { hourBuckets } from './Caixa'
 
 type Period = 'hoje' | 'fds' | 'mes'
@@ -20,6 +21,14 @@ export function Vendas({ state }: { state: State }) {
   const now = new Date(); const [from, to, title] = range(period, now)
   const sales = state.sales.filter(s => s.at >= +from && s.at < +to)
   const total = sumTotal(sales)
+  const expenses = state.expenses.filter(e => e.at >= +from && e.at < +to); const spent = sumExpenses(expenses)
+  const sessions = state.sessions.filter(x => x.start >= +from && x.start < +to); const worked = workedMs(sessions, +from, +to)
+  const perHour = (value: number, ms: number) => (ms >= 60000 ? brl(Math.round((value * 3600000) / ms)) + ' por hora' : null)
+  // Por local: quanto tempo ficou e quanto vendeu em cada um, para comparar o movimento.
+  const byPlace = [...placesOf(state).map(p => ({ id: p.id as string | undefined, name: p.name })), { id: undefined, name: 'Sem local' }].map(p => {
+    const list = sales.filter(s => s.placeId === p.id)
+    return { ...p, value: sumTotal(list), n: list.length, ms: workedMs(sessions.filter(x => x.placeId === p.id), +from, +to) }
+  }).filter(p => p.n > 0 || p.ms > 0).sort((a, b) => b.value - a.value)
   const buckets = period === 'hoje' ? hourBuckets(sales)
     : [...new Set(period === 'fds' ? [dayKey(from), dayKey(addDays(from, 1))] : sales.map(s => dayKey(s.at)))].map(k => ({ label: k.slice(8) + '/' + k.slice(5, 7), value: sumTotal(sales.filter(s => dayKey(s.at) === k)) }))
   const byPay = PAYMENTS.map(p => ({ ...p, value: sumTotal(sales.filter(s => s.payment === p.id)) }))
@@ -39,6 +48,32 @@ export function Vendas({ state }: { state: State }) {
         <span className="sub">{sales.length} {sales.length === 1 ? 'venda' : 'vendas'} · {sumItems(sales)} peças{sales.length > 0 && ` · média ${brl(Math.round(total / sales.length))}`}</span>
         {total > 0 && <Bars data={buckets} height={66} values />}
       </div>
+      {(spent > 0 || worked > 0) && (
+        <div className="card col" style={{ gap: 10 }}>
+          <div className="row between"><span className="lbl">Saldo</span><span className="num" style={{ fontFamily: 'var(--titulo)', fontWeight: 800, fontSize: 22, color: total - spent < 0 ? 'var(--alerta)' : 'var(--tinta)' }}>{brl(total - spent)}</span></div>
+          <div className="row between num" style={{ fontSize: 14 }}><span className="mut">Vendido</span><span style={{ fontWeight: 600 }}>{brl(total)}</span></div>
+          <div className="row between num" style={{ fontSize: 14 }}><span className="mut">Despesas</span><span style={{ fontWeight: 600, color: spent ? 'var(--alerta)' : undefined }}>− {brl(spent)}</span></div>
+          {worked > 0 && <div className="row between num" style={{ fontSize: 14 }}><span className="mut">Tempo trabalhado</span><span style={{ fontWeight: 600 }}>{dur(worked)}{perHour(total - spent, worked) ? ` · ${perHour(total - spent, worked)}` : ''}</span></div>}
+        </div>
+      )}
+      {byPlace.length > 0 && (worked > 0 || byPlace.length > 1) && (
+        <div className="card col" style={{ gap: 12 }}>
+          <span className="lbl">Por local</span>
+          {byPlace.map(p => (
+            <div key={p.id ?? 'sem'} className="col" style={{ gap: 6 }}>
+              <span className="row between" style={{ fontSize: 14 }}><span className="ell" style={{ fontWeight: 600 }}>{p.name}</span><span className="num" style={{ fontWeight: 700 }}>{brl(p.value)}</span></span>
+              <span className="meter"><i style={{ width: Math.round((p.value * 100) / Math.max(1, byPlace[0].value)) + '%' }} /></span>
+              <span className="mut num" style={{ fontSize: 12 }}>{p.n} {p.n === 1 ? 'venda' : 'vendas'}{p.ms > 0 ? ` · ${dur(p.ms)}` : ''}{perHour(p.value, p.ms) ? ` · ${perHour(p.value, p.ms)}` : ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {expenses.length > 0 && (
+        <div className="card col" style={{ gap: 4 }}>
+          <span className="lbl" style={{ marginBottom: 6 }}>Despesas</span>
+          {[...expenses].reverse().map(e => <ExpenseRow key={e.id} e={e} day={period !== 'hoje' ? ddmm(e.at) : undefined} />)}
+        </div>
+      )}
       {sales.length === 0 ? <div className="empty mut">Nenhuma venda neste período ainda.</div> : (<>
         <div className="card row" style={{ gap: 16 }}>
           <span style={{ position: 'relative', display: 'flex' }}>
