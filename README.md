@@ -59,15 +59,15 @@ Limite conhecido: se dois aparelhos venderem o mesmo produto ao mesmo tempo sem 
 
 A versão fica em `package.json` (o Tauri lê de lá). No computador o app se atualiza sozinho: ao abrir, consulta `latest.json` da última release em `github.com/brendo-garagem/giro/releases`, baixa o instalador, confere a assinatura, instala e reabre. No Linux o sistema mostra uma janela pedindo a senha do computador, porque o `.deb` é instalado para todos os usuários. No Android o app mostra um aviso com o botão "Baixar" e a pessoa confirma o instalador, porque o Android não permite instalar em silêncio fora da loja.
 
-Para lançar uma versão: subir o número em `package.json` e `src-tauri/Cargo.toml`, enviar o código e rodar `scripts/release.sh "o que mudou"`. O roteiro compila `Giro_<versão>_amd64.deb` e `Giro_<versão>_arm64.apk`, gera o `latest.json` e cria a release `v<versão>`. Ele precisa da chave de assinatura em `~/.tauri/giro-atualizacao.key`, que fica fora do repositório: sem ela, os apps instalados recusam a atualização.
+Para lançar uma versão: subir o número em `package.json` e `src-tauri/Cargo.toml`, enviar o código e rodar `scripts/release.sh "o que mudou"`. O roteiro compila `Giro_<versão>_amd64.deb` e `Giro_<versão>_arm64.apk`, gera o `latest.json` e cria a release `v<versão>`. Ele precisa da chave de assinatura em `~/.tauri/giro-atualizacao.key`, que fica fora do repositório: sem ela, os apps instalados recusam a atualização. O `.apk` é assinado com `~/.tauri/giro-android.jks` (senha em `~/.tauri/giro-android.senha`), também fora do repositório. Guarde uma cópia dos três arquivos em lugar seguro.
 
 ### Falta
 
 - [x] Instalador Linux (.deb): `npm run deb`
 - [x] Projeto Firebase criado e ligado
 - [x] Mapa das feiras (aba Mapa; lugares em `users/{uid}/places`)
-- [x] Instalador Android (.apk, só arm64, assinado com chave de teste)
-- [ ] Chave de assinatura definitiva do Android (necessária antes de distribuir e para atualizar sem reinstalar)
+- [x] Instalador Android (.apk, só arm64)
+- [x] Chave de assinatura definitiva do Android, usada a partir da 0.1.9 (quem tinha versão anterior precisa desinstalar e instalar uma vez)
 - [ ] Instalador Windows (.exe)
 - [x] Repositório público: github.com/brendo-garagem/giro
 - [x] Aviso de versão nova dentro do app, a partir das releases do GitHub

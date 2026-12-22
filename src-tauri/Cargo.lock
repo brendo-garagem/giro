@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "giro"
-version = "0.1.7"
+version = "0.1.9"
 dependencies = [
  "log",
  "serde",

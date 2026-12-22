@@ -25,7 +25,11 @@ export function Vendas({ state }: { state: State }) {
   const sessions = state.sessions.filter(x => x.start >= +from && x.start < +to); const worked = workedMs(sessions, +from, +to)
   const perHour = (value: number, ms: number) => (ms >= 60000 ? brl(Math.round((value * 3600000) / ms)) + ' por hora' : null)
   // Por local: quanto tempo ficou e quanto vendeu em cada um, para comparar o movimento.
-  const byPlace = [...placesOf(state).map(p => ({ id: p.id as string | undefined, name: p.name })), { id: undefined, name: 'Sem local' }].map(p => {
+  // Locais já excluídos continuam na conta, com o nome que tinham na época.
+  const names = new Map<string | undefined, string>([[undefined, 'Sem local']])
+  for (const x of [...sales, ...sessions]) if (x.placeId) names.set(x.placeId, x.place)
+  for (const p of placesOf(state)) names.set(p.id, p.name)
+  const byPlace = [...names].map(([id, name]) => ({ id, name })).map(p => {
     const list = sales.filter(s => s.placeId === p.id)
     return { ...p, value: sumTotal(list), n: list.length, ms: workedMs(sessions.filter(x => x.placeId === p.id), +from, +to) }
   }).filter(p => p.n > 0 || p.ms > 0).sort((a, b) => b.value - a.value)

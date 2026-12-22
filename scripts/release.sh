@@ -11,6 +11,9 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export NDK_HOME="${NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | tail -1)}"
 export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/giro-atualizacao.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+# Chave definitiva do Android: se ela se perder, ninguém consegue atualizar o app do celular sem reinstalar.
+KS="$HOME/.tauri/giro-android.jks"; KS_PASS="$HOME/.tauri/giro-android.senha"
+[ -f "$KS" ] && [ -f "$KS_PASS" ] || { echo "Falta a chave do Android em ~/.tauri (giro-android.jks e giro-android.senha)"; exit 1; }
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
 OUT=instaladores; mkdir -p "$OUT"
 
@@ -20,7 +23,7 @@ SIG=$(cat "src-tauri/target/release/bundle/deb/Giro_${V}_amd64.deb.sig")
 
 npx tauri android build --apk --target aarch64 --ci
 "$BT/zipalign" -f -p 4 src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk "$OUT/Giro_${V}_arm64.apk"
-"$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android "$OUT/Giro_${V}_arm64.apk"
+"$BT/apksigner" sign --ks "$KS" --ks-key-alias giro --ks-pass "file:$KS_PASS" "$OUT/Giro_${V}_arm64.apk"
 "$BT/apksigner" verify "$OUT/Giro_${V}_arm64.apk"
 
 # latest.json: é o que os apps instalados no computador consultam para se atualizar sozinhos.

@@ -67,7 +67,7 @@ h1 { font-size: 32px; } h2 { font-size: 22px; }
 .hero .big { font-family: var(--titulo); font-weight: 800; font-size: 48px; line-height: .95; letter-spacing: -.03em; white-space: nowrap; }
 .delta { display: inline-flex; align-items: center; gap: 2px; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--gema); color: var(--tinta); font-size: 12px; font-weight: 800; white-space: nowrap; }
 .bars { display: flex; align-items: flex-end; gap: 6px; }
-.bars > span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: #D5DEFA; }
+.bars > span { flex: 1; min-width: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: #D5DEFA; }
 .bars i { display: block; width: 70%; max-width: 30px; min-height: 4px; border-radius: 4px; background: rgba(255,255,255,.5); }
 .bars i.hi { background: var(--gema); } .bars b { font-size: 11px; color: #fff; }
 

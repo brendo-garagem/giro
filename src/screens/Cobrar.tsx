@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../icons'
 import { Photo, Stepper, Swipe } from '../ui'
 import { PAYMENTS, getState, type Payment } from '../store'
@@ -18,14 +18,20 @@ export function Cobrar({ cart, total, setQty, onClear, onConfirm, panel }: {
   const products = getState().products
   const bills = [2000, 5000, 10000].filter(b => b > total).slice(0, 2)
 
+  // Enter fecha a venda, menos quando a pessoa está digitando fora deste painel (busca) ou com uma janela aberta (despesa, valor livre).
+  const box = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!panel) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) confirm() }
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.target instanceof HTMLButtonElement || document.querySelector('[role=dialog]')) return
+      if (e.target instanceof HTMLInputElement && !box.current?.contains(e.target)) return
+      confirm()
+    }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   })
 
   return (
-    <section className="sheet" role={panel ? undefined : 'dialog'} aria-label="Cobrar">
+    <section ref={box} className="sheet" role={panel ? undefined : 'dialog'} aria-label="Cobrar">
       <span className="grab" />
       <div className="row between" style={{ alignItems: 'baseline' }}>
         <h1 style={{ fontSize: 28 }}>{panel ? 'Venda atual' : 'Cobrar'}</h1>

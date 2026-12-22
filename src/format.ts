@@ -4,7 +4,8 @@ export const brlShort = (c: number) => 'R$ ' + Math.round(c / 100).toLocaleStrin
 
 export function parseMoney(s: string): number {
   let t = s.replace(/[^\d,.]/g, '')
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
+  // Sem vírgula, ponto seguido de três números é milhar: "1.500" são mil e quinhentos reais.
+  if (t.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '').replace(',', '.')
   const n = parseFloat(t)
   return isNaN(n) ? 0 : Math.round(n * 100)
 }

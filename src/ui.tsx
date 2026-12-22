@@ -65,13 +65,15 @@ export function Swipe({ label, onConfirm, disabled }: { label: string; onConfirm
 
 export function Bars({ data, height, values }: { data: { label: string; value: number }[]; height: number; values?: boolean }) {
   const mx = Math.max(1, ...data.map(d => d.value))
+  // Com muitas colunas, mostra só parte dos rótulos para o gráfico caber no cartão.
+  const step = Math.ceil(data.length / (values ? 12 : 6))
   return (
     <span className="bars" style={{ height: height + (values ? 34 : 18) }}>
       {data.map((d, i) => (
         <span key={i}>
           {values && d.value > 0 && <b className="num">{Math.round(d.value / 100)}</b>}
           <i className={d.value === mx && d.value > 0 ? 'hi' : ''} style={{ height: Math.round((d.value * height) / mx) }} />
-          {d.label}
+          {i % step === 0 ? d.label : '\u00a0'}
         </span>
       ))}
     </span>
