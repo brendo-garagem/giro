@@ -28,12 +28,15 @@ export const ddmm = (d: Date | number) => { const x = new Date(d); return `${Str
 export const dur = (ms: number) => { const m = Math.max(0, Math.floor(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}` }
 export const hhmm = (d: Date | number) => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}` }
 
-// A agenda: cada dia pode ter um ou mais locais marcados à mão (aba Agenda). Sem marcação, vale o dia fixo
-// da semana do lugar, se ele tiver um. No dia, `current` diz em qual local a pessoa está agora.
+// A agenda: cada dia tem um roteiro de paradas (local e, se a pessoa quiser, horário). Sem marcação, vale o dia fixo
+// da semana do lugar, se ele tiver um. No dia, `current` diz em qual local a pessoa está e `movedAt` desde quando.
 export interface PlaceLike { id: string; name: string; area: string; lat: number; lng: number; dow?: number }
-export interface DayLike { id: string; placeIds: string[]; current?: string }
+/** Parada do roteiro. Horários em "HH:MM"; sem eles, é só um local marcado no dia. */
+export interface Stop { id: string; placeId: string; from?: string; to?: string }
+export interface DayLike { id: string; placeIds: string[]; stops?: Stop[]; current?: string; movedAt?: number }
 export interface Fair { id: string; place: string; area: string; tone: 'cob' | 'gema' }
-export interface DayPlan { places: PlaceLike[]; currentId?: string; marked: boolean }
+export type PlannedStop = Stop & { place: PlaceLike }
+export interface DayPlan { places: PlaceLike[]; stops: PlannedStop[]; currentId?: string; marked: boolean }
 let places: PlaceLike[] = []
 let days = new Map<string, DayLike>()
 export const setPlaces = (list: PlaceLike[], dayList: DayLike[] = []) => { places = list; days = new Map(dayList.map(d => [d.id, d])) }
@@ -42,15 +45,30 @@ export const toneOf = (p: { id?: string; dow?: number }): Fair['tone'] => {
   const i = places.findIndex(x => x.id === p.id)
   return (i >= 0 ? i % 2 === 1 : p.dow === 0) ? 'gema' : 'cob'
 }
-/** Os locais de um dia. `marked` diz se a pessoa marcou o dia à mão (senão veio do dia fixo). */
+/** A última parada que já deveria ter começado, pelo horário. */
+const dueStop = (stops: PlannedStop[], now: number) => { const t = hhmm(now); return stops.filter(s => s.from && s.from <= t).pop() }
+/** O roteiro de um dia. `marked` diz se a pessoa marcou o dia à mão (senão veio do dia fixo). */
 export function planOf(d: Date | number): DayPlan {
   const day = days.get(dayKey(d))
-  const list = day
-    ? day.placeIds.map(id => places.find(p => p.id === id)).filter((p): p is PlaceLike => !!p)
-    : places.filter(x => x.dow === new Date(d).getDay())
-  const currentId = day?.current && list.some(p => p.id === day.current) ? day.current : list[0]?.id
-  return { places: list, currentId, marked: !!day }
+  const raw: Stop[] = day ? day.stops ?? day.placeIds.map(id => ({ id, placeId: id })) : places.filter(x => x.dow === new Date(d).getDay()).map(p => ({ id: p.id, placeId: p.id }))
+  const stops = raw.flatMap(s => { const place = places.find(p => p.id === s.placeId); return place ? [{ ...s, place }] : [] })
+  const list = [...new Set(stops.map(s => s.place))]
+  const now = Date.now()
+  // Enquanto a pessoa não começou o dia, o local segue o horário; depois, só muda quando ela confirma.
+  const byTime = dayKey(d) === dayKey(now) ? dueStop(stops, now)?.placeId : undefined
+  const currentId = day?.current && list.some(p => p.id === day.current) ? day.current : byTime ?? list[0]?.id
+  return { places: list, stops, currentId, marked: !!day }
 }
+/** Hora de mudar: a parada que já devia ter começado, em outro local, depois da última vez que a pessoa disse onde está. */
+export function moveDue(now: number): PlannedStop | null {
+  const plan = planOf(now), due = dueStop(plan.stops, now), day = days.get(dayKey(now))
+  if (!due || due.placeId === plan.currentId) return null
+  const [h, m] = due.from!.split(':').map(Number)
+  return +startOfDay(now) + (h * 60 + m) * 60000 > (day?.movedAt ?? 0) ? due : null
+}
+export const minutesOf = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+export const timeOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+export const hoursOf = (s: Stop) => (s.from ? (s.to ? `${s.from} às ${s.to}` : `a partir das ${s.from}`) : '')
 /** O local em que a pessoa está (hoje) ou o primeiro local marcado (outros dias). */
 export function fairOf(d: Date | number): Fair | null {
   const plan = planOf(d)

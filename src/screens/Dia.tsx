@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../icons'
 import { Sheet } from '../ui'
-import { addExpense, removeExpense, runningOf, startTimer, stopTimer, sumExpenses, sumTotal, workedMs, type State } from '../store'
-import { brl, dayKey, dur, fairOf, hhmm, parseMoney, startOfDay } from '../format'
+import { addExpense, moveTo, removeExpense, runningOf, startTimer, stayHere, stopTimer, sumExpenses, sumTotal, workedMs, type State } from '../store'
+import { brl, dayKey, dur, fairOf, hhmm, hoursOf, moveDue, parseMoney, planOf, startOfDay } from '../format'
 
 const two = (n: number) => String(n).padStart(2, '0')
 const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` }
 
-/** Contador de tempo no local: Começar e Parar. Mudar de local para o contador do local anterior. */
+/** Contador de tempo no local, num botão flutuante: Começar e Parar. Mudar de local para o contador do local anterior. */
 export function Contador({ state, onPlace }: { state: State; onPlace: () => void }) {
   const [now, setNow] = useState(Date.now())
   const run = runningOf(state, now)
@@ -15,19 +15,38 @@ export function Contador({ state, onPlace }: { state: State; onPlace: () => void
   const fair = fairOf(now)
   const from = +startOfDay(now)
   const today = state.sessions.filter(x => x.start >= from)
-  const here = today.filter(x => x.placeId === fair?.id)
-  const total = workedMs(today, from, now + 1, now), atPlace = workedMs(here, from, now + 1, now)
+  const total = workedMs(today, from, now + 1, now)
+  const toggle = () => { if (run) stopTimer(); else startTimer(); setNow(Date.now()) }
 
   return (
-    <div className={'timer' + (run ? ' on' : '')}>
-      <button type="button" className="col grow" style={{ gap: 2, textAlign: 'left', minWidth: 0 }} aria-label="Mudar o local de hoje" onClick={onPlace}>
-        <span className="row" style={{ gap: 6, fontSize: 13, fontWeight: 700 }}><span className={'dot' + (run ? '' : ' off')} /><span className="ell">{fair ? fair.place : 'Marcar local de hoje'}</span><Icon name="next" size={14} sw={2.6} /></span>
-        <span className="num" style={{ fontFamily: 'var(--titulo)', fontWeight: 800, fontSize: 26, lineHeight: 1 }}>{run ? clock(now - run.start) : dur(atPlace)}</span>
-        <span className="num sub">{run ? `${dur(atPlace)} neste local · ${dur(total)} hoje` : total > 0 ? `Parado · ${dur(total)} trabalhados hoje` : 'Toque em Começar quando chegar'}</span>
+    <div className={'timer' + (run ? ' on' : '')} role="group" aria-label="Tempo no local">
+      <button type="button" className="where" aria-label={`${fair ? fair.place : 'Marcar local'}. Mudar o local de hoje`} onClick={onPlace}>
+        <span className="row" style={{ gap: 6 }}><span className={'dot' + (run ? '' : ' off')} /><span className="ell">{fair ? fair.place : 'Marcar local'}</span></span>
+        <strong className="num">{run ? clock(now - run.start) : total > 0 ? `${dur(total)} hoje` : 'Parado'}</strong>
       </button>
-      {run
-        ? <button type="button" className="btn dark" style={{ height: 52 }} onClick={() => { stopTimer(); setNow(Date.now()) }}><Icon name="stop" size={20} />Parar</button>
-        : <button type="button" className="btn" style={{ height: 52 }} onClick={() => { startTimer(); setNow(Date.now()) }}><Icon name="play" size={20} />{total > 0 ? 'Continuar' : 'Começar'}</button>}
+      <button type="button" className="go" onClick={toggle}><Icon name={run ? 'stop' : 'play'} size={18} />{run ? 'Parar' : total > 0 ? 'Continuar' : 'Começar'}</button>
+    </div>
+  )
+}
+
+/** Pelo roteiro, já é hora de estar em outro local. Só muda quando a pessoa confirma: assim um atraso não põe venda no lugar errado. */
+export function HoraDeMudar({ state }: { state: State }) {
+  const [, tick] = useState(0); const [closed, setClosed] = useState('')
+  useEffect(() => { const t = setInterval(() => tick(n => n + 1), 20000); return () => clearInterval(t) }, [])
+  const now = Date.now(), due = moveDue(now), fair = fairOf(now), run = runningOf(state, now)
+  if (due) return (
+    <div className="move" role="status">
+      <span className="col grow" style={{ gap: 2 }}><strong>Hora de ir para {due.place.name}</strong><span className="num">{hoursOf(due)}. As vendas ainda estão indo para {fair?.place}.</span></span>
+      <span className="row"><button type="button" className="btn sm ghost" onClick={stayHere}>Ficar aqui</button><button type="button" className="btn sm dark" onClick={() => { moveTo(due.placeId); startTimer() }}>Cheguei</button></span>
+    </div>
+  )
+  // Terminou o horário deste local e o contador continua: lembra de parar.
+  const plan = planOf(now), t = hhmm(now), mine = plan.stops.filter(s => s.placeId === plan.currentId && s.from && s.from <= t).pop(), after = plan.stops.find(s => s.from && s.from > t)
+  if (!run || !mine?.to || mine.to > t || run.placeId !== mine.placeId || closed === mine.id) return null
+  return (
+    <div className="move" role="status">
+      <span className="col grow" style={{ gap: 2 }}><strong>Seu horário em {mine.place.name} terminou às {mine.to}</strong><span className="num">{after ? `Próxima parada: ${after.place.name}, às ${after.from}.` : 'Era a última parada de hoje.'}</span></span>
+      <span className="row"><button type="button" className="btn sm ghost" onClick={() => setClosed(mine.id)}>Continuar</button><button type="button" className="btn sm dark" onClick={stopTimer}>Parar contador</button></span>
     </div>
   )
 }

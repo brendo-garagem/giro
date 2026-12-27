@@ -24,7 +24,7 @@ https://claude.ai/artifact/8w2MCmgafu4jMBePaotxTU
 
 ## App (primeira versão)
 
-Feito em React + TypeScript + Vite. As quatro abas já funcionam: Caixa, Estoque, Vendas e Agenda.
+Feito em React + TypeScript + Vite. Abas: Caixa, Produtos, Finanças, Agenda e Mapa.
 
 ```bash
 npm install
@@ -39,6 +39,10 @@ Abre em http://127.0.0.1:5173. Em tela larga vira o layout de computador; em tel
 - `src/store.ts`: todos os dados (produtos, vendas, movimentos de estoque). Hoje grava no próprio aparelho (localStorage). A troca para o Firebase acontece só nesse arquivo.
 - `src/format.ts`: dinheiro (sempre em centavos), datas e a agenda (locais marcados por dia; dia fixo da semana é opcional).
 - `src/screens/`: uma tela por arquivo.
+
+### Demonstração
+
+`npm run demo` abre o app em http://localhost:5190 com os dados fictícios de `demo/dados.json`, sem conta e sem sincronizar. As datas acompanham o dia: as vendas de hoje aparecem hoje e as feiras de sábado e domingo continuam no sábado e no domingo (`demo/abrir.js`). O que for mexido ali fica só no navegador e vale até o fim do dia; no dia seguinte a demonstração recomeça dos dados originais, e http://localhost:5190/?zerar volta aos dados originais. Mapa e fotos precisam de internet.
 
 ### Sincronização (Firebase)
 
@@ -60,6 +64,8 @@ Limite conhecido: se dois aparelhos venderem o mesmo produto ao mesmo tempo sem 
 A versão fica em `package.json` (o Tauri lê de lá). No computador o app se atualiza sozinho: ao abrir, consulta `latest.json` da última release em `github.com/brendo-garagem/giro/releases`, baixa o instalador, confere a assinatura, instala e reabre. No Linux o sistema mostra uma janela pedindo a senha do computador, porque o `.deb` é instalado para todos os usuários. No Android o app mostra um aviso com o botão "Baixar" e a pessoa confirma o instalador, porque o Android não permite instalar em silêncio fora da loja.
 
 Para lançar uma versão: subir o número em `package.json` e `src-tauri/Cargo.toml`, enviar o código e rodar `scripts/release.sh "o que mudou"`. O roteiro compila `Giro_<versão>_amd64.deb` e `Giro_<versão>_arm64.apk`, gera o `latest.json` e cria a release `v<versão>`. Ele precisa da chave de assinatura em `~/.tauri/giro-atualizacao.key`, que fica fora do repositório: sem ela, os apps instalados recusam a atualização. O `.apk` é assinado com `~/.tauri/giro-android.jks` (senha em `~/.tauri/giro-android.senha`), também fora do repositório. Guarde uma cópia dos três arquivos em lugar seguro.
+
+A pasta `src-tauri/gen/android` é gerada e não vai para o Git. O que é do Giro nela (ícone, `MainActivity.kt`, acesso à câmera) fica em `src-tauri/icons/android` e `src-tauri/android`, e `scripts/android.sh` copia antes de compilar; o roteiro de publicação já chama esse script.
 
 ### Falta
 

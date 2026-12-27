@@ -21,6 +21,7 @@ npm run deb
 cp "src-tauri/target/release/bundle/deb/Giro_${V}_amd64.deb" "$OUT/"
 SIG=$(cat "src-tauri/target/release/bundle/deb/Giro_${V}_amd64.deb.sig")
 
+bash scripts/android.sh
 npx tauri android build --apk --target aarch64 --ci
 "$BT/zipalign" -f -p 4 src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk "$OUT/Giro_${V}_arm64.apk"
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias giro --ks-pass "file:$KS_PASS" "$OUT/Giro_${V}_arm64.apk"

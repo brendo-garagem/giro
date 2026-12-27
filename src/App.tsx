@@ -10,14 +10,16 @@ import { Cobrar } from './screens/Cobrar'
 import { VendaRegistrada } from './screens/VendaRegistrada'
 import { Estoque } from './screens/Estoque'
 import { Produto } from './screens/Produto'
-import { LocalDoDia } from './screens/Local'
+import { LocalDeHoje } from './screens/Local'
+import { VendasDeHoje } from './screens/VendasDeHoje'
 import { Vendas } from './screens/Vendas'
 import { Agenda } from './screens/Agenda'
 import { Mapa } from './screens/Mapa'
+import { useVoltar } from './voltar'
 
 export type Tab = 'caixa' | 'estoque' | 'vendas' | 'agenda' | 'mapa'
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'caixa', label: 'Caixa' }, { id: 'estoque', label: 'Estoque' }, { id: 'vendas', label: 'Vendas' }, { id: 'agenda', label: 'Agenda' }, { id: 'mapa', label: 'Mapa' },
+  { id: 'caixa', label: 'Caixa' }, { id: 'estoque', label: 'Produtos' }, { id: 'vendas', label: 'Finanças' }, { id: 'agenda', label: 'Agenda' }, { id: 'mapa', label: 'Mapa' },
 ]
 export interface CartLine extends SaleItem { key: string }
 
@@ -67,6 +69,8 @@ function Shell({ account }: { account: string | null }) {
     setCart([]); setCharging(false); setReceipt(sale.id)
   }
   const go = (t: Tab) => { setTab(t); setEditing(null) }
+  useVoltar(tab !== 'caixa', () => go('caixa'))
+  useVoltar(charging && !wide && cart.length > 0, () => setCharging(false))
   const cobrar = cart.length > 0 && <Cobrar cart={cart} total={total} setQty={setQty} onClear={() => setCart([])} onConfirm={finish} panel={wide} />
   const receiptSale = receipt ? state.sales.find(s => s.id === receipt) : undefined
 
@@ -87,7 +91,7 @@ function Shell({ account }: { account: string | null }) {
       {tab === 'caixa' && (
         <div className="wide grow">
           <main className="screen"><Caixa state={state} cart={cart} setQty={setQty} total={total} onCharge={() => setCharging(true)} onTotal={() => go('vendas')} onNewProduct={() => setEditing('new')} onPlace={() => setPlacing(true)} /></main>
-          {wide && <aside className="panel" aria-label="Venda atual">{cobrar || <div className="card mut" style={{ borderRadius: 28, padding: 22 }}><h2 style={{ color: 'var(--tinta)' }}>Venda atual</h2><p>Clique num produto para começar uma venda.</p></div>}</aside>}
+          {wide && <aside className="panel" aria-label="Venda atual e vendas de hoje">{cobrar}<VendasDeHoje state={state} /></aside>}
         </div>
       )}
       {tab === 'estoque' && <main className="screen"><Estoque state={state} onOpen={setEditing} /></main>}
@@ -107,7 +111,7 @@ function Shell({ account }: { account: string | null }) {
 
       {charging && !wide && cart.length > 0 && <div className="scrim" onClick={e => e.target === e.currentTarget && setCharging(false)}>{cobrar}</div>}
       {editing && <Produto key={editing} state={state} id={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
-      {placing && <LocalDoDia state={state} date={today} onClose={() => setPlacing(false)} />}
+      {placing && <LocalDeHoje state={state} onClose={() => setPlacing(false)} />}
       {receiptSale && <VendaRegistrada sale={receiptSale} state={state} onClose={() => setReceipt(null)} />}
     </div>
   )

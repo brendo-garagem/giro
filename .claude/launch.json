@@ -22,6 +22,21 @@
         "5174"
       ],
       "port": 5174
+    },
+    {
+      "name": "giro-demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_FIREBASE_API_KEY=",
+        "VITE_FIREBASE_PROJECT_ID=",
+        "npx",
+        "vite",
+        "--mode",
+        "demo",
+        "--port",
+        "5190"
+      ],
+      "port": 5190
     }
   ]
 }

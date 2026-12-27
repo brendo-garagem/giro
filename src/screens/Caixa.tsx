@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Icon } from '../icons'
-import { Bars, Meter, Photo, Sheet, Stepper } from '../ui'
-import { isLow, loadExamples, soldQty, sumItems, sumTotal, type State } from '../store'
+import { Bars, Photo, Sheet, Stepper } from '../ui'
+import { isLow, loadExamples, soldQty, sumItems, sumTotal, type Product, type State } from '../store'
 import { addDays, brl, dayKey, parseMoney } from '../format'
 import type { CartLine } from '../App'
-import { Contador, Saldo } from './Dia'
+import { Contador, HoraDeMudar, Saldo } from './Dia'
+import { Mural } from './Mural'
 
 export function hourBuckets(sales: State['sales']) {
   const hours = sales.map(s => new Date(s.at).getHours())
@@ -21,17 +22,25 @@ export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProd
   const lastWeek = sumTotal(state.sales.filter(s => dayKey(s.at) === dayKey(addDays(now, -7))))
   const dayTotal = sumTotal(today)
   const delta = lastWeek > 0 ? Math.round(((dayTotal - lastWeek) * 100) / lastWeek) : null
+  const [open, setOpen] = useState<string | null>(null)
+  // As artes do mesmo produto aparecem num cartão só; a escolha de cada uma é feita ao abrir o produto.
   const products = useMemo(() => {
-    const list = state.products.filter(p => !p.archived && p.name.toLowerCase().includes(q.trim().toLowerCase()))
-    return byName ? list.sort((a, b) => a.name.localeCompare(b.name)) : list.sort((a, b) => soldQty(state.sales, b.id) - soldQty(state.sales, a.id) || a.name.localeCompare(b.name))
+    const cards = new Map<string, Product[]>()
+    for (const p of state.products) if (!p.archived) { const k = p.group ? 'g:' + p.group : p.id; cards.set(k, [...(cards.get(k) ?? []), p]) }
+    const term = q.trim().toLowerCase()
+    return [...cards].map(([key, arts]) => ({ key, arts, name: arts.length > 1 ? arts[0].group! : arts[0].name, sold: arts.reduce((s, p) => s + soldQty(state.sales, p.id), 0) }))
+      .filter(c => c.arts.some(p => p.name.toLowerCase().includes(term)))
+      .sort((a, b) => (byName ? 0 : b.sold - a.sold) || a.name.localeCompare(b.name))
   }, [state, q, byName])
+  const opened = products.find(c => c.key === open)
   const inCart = (id: string) => cart.find(l => l.key === id)?.qty ?? 0
 
   return (
-    <div className="page">
-      <span className="logo m-only">giro</span>
+    <div className="page with-timer">
       <Contador state={state} onPlace={onPlace} />
-      <button type="button" className="hero" onClick={onTotal} aria-label={`Vendido hoje: ${brl(dayTotal)}. Ver vendas`}>
+      <span className="logo m-only">giro</span>
+      <HoraDeMudar state={state} />
+      <button type="button" className="hero" onClick={onTotal} aria-label={`Vendido hoje: ${brl(dayTotal)}. Ver finanças`}>
         <span className="row between"><span className="sub">Vendido hoje</span>
           {delta != null && <span className="delta"><Icon name={delta >= 0 ? 'up' : 'down'} size={16} sw={2.8} />{Math.abs(delta)}% vs. semana passada</span>}</span>
         <span className="big num">{brl(dayTotal)}</span>
@@ -58,30 +67,50 @@ export function Caixa({ state, cart, setQty, total, onCharge, onTotal, onNewProd
           <button type="button" className="link" onClick={loadExamples}>Carregar produtos de exemplo</button>
         </div>
       ) : products.length === 0 ? <div className="empty mut">Nenhum produto com “{q}”.</div> : (
-        <div className="grid">
-          {products.map(p => {
-            const n = inCart(p.id); const left = p.stock - n; const line = { key: p.id, productId: p.id, name: p.name, price: p.price }
-            return (
-              <div key={p.id} className={'tile' + (n ? ' sel' : '') + (p.stock === 0 ? ' out' : '')}>
-                {!n && p.stock > 0 && <button type="button" className="hit" aria-label={`Somar ${p.name}, ${brl(p.price)}`} onClick={() => setQty(line, 1)} />}
-                <div style={{ position: 'relative' }}>
-                  <Photo p={p} h={112} />
-                  {p.stock === 0 ? <span className="tag">Esgotado</span> : n ? <span className="act"><Stepper value={n} max={p.stock} label={p.name} onChange={v => setQty(line, v)} /></span>
-                    : <span className="act round gema" aria-hidden="true"><Icon name="plus" size={20} sw={2.6} /></span>}
-                </div>
-                <div className="info">
-                  <span className="nm">{p.name}</span>
-                  <span className="row between"><span className="pr num">{brl(p.price)}</span>
-                    {p.stock === 0 ? <span className="stk">Sem estoque</span> : isLow({ ...p, stock: left }) ? <span className="low-t">Só {left}</span> : <span className="stk">{left} un.</span>}</span>
-                  <Meter value={left} full={p.full} />
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        <Mural onOpen={setOpen} items={products.map(({ key, arts, name }) => ({
+          key, name, price: arts[0].price, photo: arts.find(x => x.photo)?.photo,
+          count: arts.reduce((s, x) => s + inCart(x.id), 0), out: arts.every(x => x.stock === 0),
+        }))} />
       )}
+      {opened && <Escolher name={opened.name} arts={opened.arts} inCart={inCart} setQty={setQty} onClose={() => setOpen(null)} />}
       {free && <FreeValue onClose={() => setFree(false)} onAdd={(name, price) => { setQty({ key: 'livre-' + Date.now(), name, price }, 1); setFree(false) }} />}
     </div>
+  )
+}
+
+const lineOf = (p: Product) => ({ key: p.id, productId: p.id, name: p.name, price: p.price })
+
+/** Produto aberto no caixa: escolhe quantas peças de cada variação entram na venda. */
+function Escolher({ name, arts, inCart, setQty, onClose }: { name: string; arts: Product[]; inCart: (id: string) => number; setQty: (l: Omit<CartLine, 'qty'>, q: number) => void; onClose: () => void }) {
+  const [q, setQ] = useState('')
+  const many = arts.length > 1
+  const shown = arts.filter(p => (p.art ?? '').toLowerCase().includes(q.trim().toLowerCase()))
+  const n = arts.reduce((s, p) => s + inCart(p.id), 0), value = arts.reduce((s, p) => s + inCart(p.id) * p.price, 0)
+  return (
+    <Sheet title={name} onClose={onClose}>
+      <div className="row between" style={{ alignItems: 'flex-start' }}>
+        <span className="col grow" style={{ gap: 4 }}><h2>{name}</h2><span className="num" style={{ fontSize: 18, fontWeight: 800, color: 'var(--cob)' }}>{brl(arts[0].price)}</span></span>
+        <button type="button" className="round" aria-label="Fechar" onClick={onClose}><Icon name="close" size={20} /></button>
+      </div>
+      {!many && <Photo p={arts[0]} h={200} r={22} />}
+      <div className="col" style={{ gap: 8 }}>
+        {arts.length > 5
+          ? <label className="search" style={{ flex: 'none' }}><Icon name="search" size={20} /><span className="sr">Buscar variação</span><input type="search" placeholder={`Buscar entre ${arts.length} variações`} value={q} onChange={e => setQ(e.target.value)} /></label>
+          : many && <span className="lbl">Escolha as variações</span>}
+        {shown.length === 0 && <span className="mut" style={{ padding: '12px 4px' }}>Nenhuma variação com “{q}”.</span>}
+        {shown.map(p => { const left = p.stock - inCart(p.id); return (
+          <div key={p.id} className="card row" style={{ gap: 12, padding: 10, borderRadius: 20, opacity: p.stock ? 1 : 0.55 }}>
+            {many && <Photo p={{ name: p.art ?? p.name, photo: p.photo }} h={60} w={60} r={14} />}
+            <span className="col grow" style={{ gap: 2, paddingLeft: many ? 0 : 6 }}>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>{many ? p.art ?? 'Sem nome' : 'Quantidade'}</span>
+              <span className={p.stock && isLow({ stock: left }) ? 'low-t num' : 'stk num'}>{p.stock ? `${left} em estoque` : 'Esgotado'}</span>
+            </span>
+            {p.stock > 0 && <span style={{ width: 132, flex: 'none' }}><Stepper fill value={inCart(p.id)} max={p.stock} label={p.name} onChange={v => setQty(lineOf(p), v)} /></span>}
+          </div>
+        ) })}
+      </div>
+      <button type="button" className="btn block stick" onClick={onClose}>{n ? `Pronto · ${n} ${n === 1 ? 'peça' : 'peças'} · ${brl(value)}` : 'Voltar ao caixa'}</button>
+    </Sheet>
   )
 }
 

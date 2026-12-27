@@ -10,9 +10,9 @@ const grain = url(
 
 export function installTextures() {
   const s = document.documentElement.style
-  s.setProperty('--pat-page', tile('rgba(30,71,201,0.06)', 1.6))
-  s.setProperty('--pat-photo', tile('rgba(30,71,201,0.10)', 2))
-  s.setProperty('--pat-hero', tile('rgba(255,255,255,0.13)', 2.2))
-  s.setProperty('--pat-navy', tile('rgba(255,255,255,0.07)', 2))
+  s.setProperty('--pat-page', tile('rgba(30,71,201,0.03)', 1.6))
+  s.setProperty('--pat-photo', tile('rgba(30,71,201,0.045)', 1.6))
+  s.setProperty('--pat-hero', tile('rgba(255,255,255,0.05)', 1.8))
+  s.setProperty('--pat-navy', tile('rgba(255,255,255,0.03)', 1.8))
   s.setProperty('--grain', grain)
 }

@@ -1,22 +1,24 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { Icon } from './icons'
 import type { Product } from './store'
+import { brl } from './format'
+import { useVoltar } from './voltar'
 
 const TINTS = ['#F7DCD0', '#FBEBC2', '#DCE3F3', '#E4E9F6', '#EFE6D3', '#DDE6F5']
 const tintOf = (s: string) => TINTS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length]
 
 /** Foto do produto; sem foto, mostra a inicial sobre o padrão de azulejo. */
-export function Photo({ p, h, w, r = 15 }: { p: Pick<Product, 'name' | 'photo'>; h: number; w?: number; r?: number }) {
+export function Photo({ p, h, w, r = 15 }: { p: Pick<Product, 'name' | 'photo'>; h: number | '100%'; w?: number; r?: number }) {
   return (
-    <div className="photo" style={{ height: h, width: w ?? '100%', borderRadius: r, backgroundColor: tintOf(p.name), fontSize: Math.min(h, w ?? h) * 0.5 }}>
+    <div className="photo" style={{ height: h, width: w ?? '100%', borderRadius: r, backgroundColor: tintOf(p.name), fontSize: h === '100%' ? 64 : Math.min(h, w ?? h) * 0.5 }}>
       {p.photo ? <img src={p.photo} alt="" /> : (p.name.trim()[0] ?? '?').toUpperCase()}
     </div>
   )
 }
 
-export function Stepper({ value, onChange, label, large, min = 0, max }: { value: number; onChange: (v: number) => void; label: string; large?: boolean; min?: number; max?: number }) {
+export function Stepper({ value, onChange, label, large, fill, min = 0, max }: { value: number; onChange: (v: number) => void; label: string; large?: boolean; fill?: boolean; min?: number; max?: number }) {
   return (
-    <span className={'stepper' + (large ? ' lg' : '')}>
+    <span className={'stepper' + (large ? ' lg' : '') + (fill ? ' fill' : '')}>
       <button type="button" aria-label={`Tirar 1 ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} sw={2.4} /></button>
       <b className="num">{value}</b>
       <button type="button" className="p" aria-label={`Somar 1 ${label}`} disabled={max != null && value >= max} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} sw={2.6} /></button>
@@ -29,7 +31,23 @@ export function Meter({ value, full }: { value: number; full: number }) {
   return <span className={'meter' + (value <= 2 ? ' low' : '')}><i style={{ width: pct + '%' }} /></span>
 }
 
+/** Margem e lucro por peça, com o que já rendeu hoje. Usado no produto e na lista; some quando não há custo. */
+export function Lucro({ price, cost, sold, size = 64 }: { price: number; cost?: number; sold: number; size?: number }) {
+  if (!cost || price <= 0) return null
+  const each = price - cost, pct = Math.round((each * 100) / price), C = 2 * Math.PI * 26, small = size < 60
+  const color = each < 0 ? 'var(--alerta)' : 'var(--cob)'
+  return (<>
+    <span style={{ position: 'relative', display: 'flex', flex: 'none' }}>
+      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--linha)" strokeWidth="8" />{each > 0 && <circle cx="32" cy="32" r="26" fill="none" stroke="var(--cob)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(C * pct) / 100} ${C}`} transform="rotate(-90 32 32)" />}</svg>
+      <span className="num" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: small ? 11 : 14, fontWeight: 700 }}>{pct}%</span>
+    </span>
+    <span className="col grow info" style={{ gap: 2 }}><span className="num" style={{ fontSize: small ? 13 : 15, fontWeight: 700 }}>{each < 0 ? 'Prejuízo' : 'Lucro'} de {brl(Math.abs(each))} por peça</span>
+      {sold > 0 && <span className="mut" style={{ fontSize: small ? 12 : 13 }}>Hoje vendeu {sold} e {each < 0 ? 'perdeu' : 'lucrou'} <strong className="num" style={{ color: small ? 'inherit' : color }}>{brl(Math.abs(each * sold))}</strong></span>}</span>
+  </>)
+}
+
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useVoltar(true, onClose)
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "GPS (só no celular)",
+  "description": "GPS e compartilhar (só no celular)",
   "platforms": [
     "android",
     "iOS"
@@ -12,6 +12,7 @@
   "permissions": [
     "geolocation:allow-check-permissions",
     "geolocation:allow-request-permissions",
-    "geolocation:allow-get-current-position"
+    "geolocation:allow-get-current-position",
+    "sharekit:allow-share-file"
   ]
 }
